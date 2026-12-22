@@ -8,6 +8,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Cinzel+Decorative:wght@700;900&family=Marcellus&family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -383,6 +384,226 @@
             border-bottom: 2px solid #b45309;
             box-shadow: inset 0 1px 0 #fde68a, inset 0 -1px 0 #fde68a;
         }
+
+        /* ===== In-Game Chat ===== */
+        #chat-toggle-btn {
+            position: fixed;
+            right: 14px;
+            bottom: 14px;
+            z-index: 74;
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+            border: 2px solid #fde68a;
+            box-shadow: 0 8px 22px rgba(0,0,0,0.55), inset 0 2px 4px rgba(255,255,255,0.45);
+            color: #1e293b;
+            font-size: 22px;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+        #chat-toggle-btn:active { transform: scale(0.94); }
+        #chat-toggle-btn.chat-visible { display: flex; }
+        #chat-unread-badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            min-width: 19px;
+            height: 19px;
+            padding: 0 4px;
+            border-radius: 10px;
+            background: #e11d48;
+            border: 2px solid #fff;
+            color: #fff;
+            font-size: 10px;
+            font-weight: 800;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+        }
+        #chat-unread-badge.show { display: flex; }
+
+        #chat-panel {
+            position: fixed;
+            right: 12px;
+            bottom: 76px;
+            z-index: 75;
+            width: min(92vw, 340px);
+            height: min(58vh, 430px);
+            display: none;
+            flex-direction: column;
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border: 2px solid #d97706;
+            border-radius: 20px;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.8), inset 0 0 0 1px rgba(253, 230, 138, 0.25);
+            overflow: hidden;
+        }
+        #chat-panel.open { display: flex; }
+        #chat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            background: linear-gradient(180deg, #451a03 0%, #291004 100%);
+            border-bottom: 1px solid #b45309;
+            flex-shrink: 0;
+        }
+        #chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            user-select: text;
+            -webkit-user-select: text;
+            scrollbar-width: thin;
+            scrollbar-color: #475569 transparent;
+        }
+        .chat-msg {
+            max-width: 84%;
+            padding: 6px 9px;
+            border-radius: 12px;
+            font-size: 12px;
+            line-height: 1.35;
+            word-break: break-word;
+            align-self: flex-start;
+            background: #334155;
+            border: 1px solid #475569;
+            color: #f1f5f9;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+        .chat-msg.mine {
+            align-self: flex-end;
+            background: linear-gradient(180deg, #1d4ed8 0%, #1e40af 100%);
+            border-color: #3b82f6;
+        }
+        .chat-msg .chat-author {
+            display: block;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+            opacity: 0.85;
+        }
+        .chat-msg .chat-text { white-space: pre-wrap; }
+        .chat-empty {
+            margin: auto;
+            text-align: center;
+            font-size: 11px;
+            color: #64748b;
+            padding: 16px;
+        }
+        #chat-input-row {
+            display: flex;
+            gap: 6px;
+            padding: 8px;
+            background: #0b1220;
+            border-top: 1px solid #334155;
+            flex-shrink: 0;
+        }
+        #chat-input {
+            flex: 1;
+            min-width: 0;
+            padding: 8px 10px;
+            border-radius: 10px;
+            background: #1e293b;
+            border: 1px solid #475569;
+            color: #fff;
+            font-size: 12px;
+            outline: none;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        #chat-input:focus { border-color: #f59e0b; }
+        #chat-send-btn {
+            padding: 0 13px;
+            border-radius: 10px;
+            background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+            border: 1px solid #fde68a;
+            color: #1e293b;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        #chat-send-btn:active { transform: scale(0.96); }
+        #chat-close-btn {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #1e293b;
+            border: 1px solid #64748b;
+            color: #cbd5e1;
+            font-size: 12px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ===== Statistics-style profile ===== */
+        .stats-ribbon{position:relative;z-index:2;width:62%;margin:0 auto -18px;text-align:center;padding:8px 0;font-family:'Fredoka',sans-serif;font-weight:700;font-size:22px;letter-spacing:.03em;color:#fbbf24;-webkit-text-stroke:1px #7c2d12;text-shadow:0 3px 0 #7c2d12;background:linear-gradient(180deg,#ef4444,#b91c1c);border:2px solid #fbbf24;border-radius:6px;box-shadow:0 6px 14px rgba(0,0,0,.5)}
+        .stats-card{position:relative;background:linear-gradient(180deg,#60a5fa 0,#2563eb 22%,#1e3a8a 100%);border:4px solid #fbbf24;border-radius:30px;padding:26px 12px 14px;box-shadow:0 20px 50px rgba(0,0,0,.7),inset 0 0 0 2px #1e3a8a}
+        .stats-idbar{display:flex;align-items:center;gap:8px;justify-content:center;font-size:12px;font-weight:600;color:#fff;margin:0 34px 8px;text-shadow:0 1px 2px #000}
+        .stats-profile{display:flex;border:2px solid #fff;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 4px 10px rgba(0,0,0,.4)}
+        .stats-avatar{position:relative;width:96px;min-height:96px;flex-shrink:0;background:#fb7185;border:4px solid #f43f5e;overflow:hidden}
+        .stats-avatar-edit{position:absolute;right:2px;bottom:2px;width:20px;height:20px;border-radius:50%;background:#f59e0b;color:#1e293b;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
+        .stats-profile-right{display:flex;flex-direction:column;background:linear-gradient(135deg,#1d4ed8,#1e3a8a);padding:6px 8px}
+        .stats-name{font-size:20px;font-weight:700;color:#fff;line-height:1.1}
+        .stats-chip{font-size:14px;font-weight:700;color:#fde68a;text-shadow:0 1px 2px #000}
+        .stats-status{margin-top:6px;width:100%;padding:5px 8px;border-radius:8px;background:#e0f2fe;border:none;font-size:12px;font-weight:600;color:#334155;outline:none}
+        .stats-level-wrap{margin:10px 6px 4px}
+        .stats-level-label{text-align:right;font-size:11px;font-weight:700;color:#fff;padding-right:10px}
+        .stats-level-bar{position:relative;height:26px;margin-left:16px;border-radius:14px;background:#0f172a;border:2px solid #3b82f6;overflow:visible}
+        .stats-xp-fill{height:100%;width:0;border-radius:12px;background:linear-gradient(180deg,#fde047,#f59e0b)}
+        .stats-xp-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff}
+        .stats-star{position:absolute;left:-18px;top:-8px;font-size:34px;line-height:1;color:#fbbf24;text-shadow:0 2px 0 #b45309;z-index:2}
+        .stats-rows{margin-top:10px;padding:6px;background:#0b1220;border-radius:18px;display:flex;flex-direction:column;gap:5px}
+        .stats-row{display:flex;align-items:center;height:34px;border-radius:17px;background:linear-gradient(180deg,#1e40af,#1e3a8a);border:2px solid #3b82f6;overflow:hidden}
+        .stats-ico{width:40px;text-align:center;font-size:18px}
+        .stats-lbl{flex:1;font-size:13px;font-weight:700;color:#fff;text-transform:uppercase}
+        .stats-val{width:84px;height:100%;display:flex;align-items:center;justify-content:center;border-left:2px solid #3b82f6;font-size:18px;font-weight:700;color:#fff;background:rgba(15,23,42,.35)}
+        .stats-actions{margin-top:10px;padding:8px;border:2px solid #3b82f6;border-radius:18px;background:rgba(15,23,42,.35);display:flex;flex-direction:column;gap:8px}
+        .stats-mini{display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 4px;border-radius:10px;background:#1e3a8a;border:2px solid #3b82f6;color:#fff;font-size:11px;font-weight:700;line-height:1.05;text-align:left}
+        .stats-fb{padding:10px;border-radius:6px;background:#1877f2;border:2px solid #3b82f6;color:#fff;font-size:17px;font-weight:700}
+        .stats-white{padding:9px;border-radius:6px;background:#fff;color:#475569;font-size:15px;font-weight:700}
+        .stats-edit-btn{padding:8px 22px;border-radius:14px;background:#1e3a8a;border:3px solid #fbbf24;color:#fff;font-size:15px;font-weight:700;font-style:italic;box-shadow:0 0 12px rgba(251,191,36,.5)}
+        .stats-x{padding:10px;border-radius:6px;background:#000;border:2px solid #475569;color:#fff;font-size:17px;font-weight:700}
+
+        .fr-tab{position:relative;padding:7px 2px;border-radius:10px;font-size:11px;font-weight:800;background:#1e293b;border:1.5px solid #475569;color:#cbd5e1}
+        .fr-tab.active{background:linear-gradient(180deg,#f59e0b,#b45309);border-color:#fde68a;color:#1e293b}
+        .fr-dot{position:absolute;top:-6px;right:-3px;min-width:16px;height:16px;border-radius:8px;background:#e11d48;border:2px solid #fff;color:#fff;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 3px}
+        .fr-dot.hidden{display:none}
+        .fr-row{display:flex;align-items:center;gap:8px;padding:8px;border-radius:14px;background:rgba(15,23,42,.85);border:1px solid #334155}
+        .fr-av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,#ea580c);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;position:relative}
+        .fr-status{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;border:2px solid #0f172a}
+        .fr-btn{padding:5px 9px;border-radius:9px;font-size:10px;font-weight:800;border:1px solid transparent;white-space:nowrap}
+        .fr-btn.g{background:#16a34a;border-color:#4ade80;color:#fff}
+        .fr-btn.b{background:#2563eb;border-color:#60a5fa;color:#fff}
+        .fr-btn.r{background:#9f1239;border-color:#fb7185;color:#fff}
+        .fr-btn.s{background:#334155;border-color:#64748b;color:#e2e8f0}
+        .fr-btn[disabled]{opacity:.45}
+        .fr-sec{font-size:10px;font-weight:800;color:#fcd34d;text-transform:uppercase;letter-spacing:.06em;margin:6px 2px 0}
+        .fr-empty{text-align:center;font-size:11px;color:#94a3b8;padding:14px}
+        .inv-toast{pointer-events:auto;padding:10px;border-radius:16px;background:linear-gradient(180deg,#1e293b,#0f172a);border:2px solid #f59e0b;box-shadow:0 14px 34px rgba(0,0,0,.7)}
+        .token.hopping{transition:top .17s linear,left .17s linear;z-index:40}
+
+        .cap-burst{position:absolute;width:0;height:0;z-index:60;pointer-events:none}
+        .cap-ring{position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 14px 4px rgba(250,204,21,.9);animation:capRing .6s ease-out forwards}
+        .cap-pop{position:absolute;left:-14px;top:-16px;width:28px;text-align:center;font-size:24px;line-height:28px;animation:capPop .6s ease-out forwards}
+        .cap-dot{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#fde047;box-shadow:0 0 6px #f97316;animation:capFly .65s ease-out forwards}
+        .cap-red .cap-dot:nth-child(odd){background:#f87171}.cap-green .cap-dot:nth-child(odd){background:#4ade80}
+        .cap-yellow .cap-dot:nth-child(odd){background:#fde047}.cap-blue .cap-dot:nth-child(odd){background:#60a5fa}
+        @keyframes capRing{0%{transform:scale(.3);opacity:1}100%{transform:scale(2.4);opacity:0}}
+        @keyframes capPop{0%{transform:scale(.2);opacity:0}30%{transform:scale(1.5);opacity:1}100%{transform:scale(1) translateY(-14px);opacity:0}}
+        @keyframes capFly{0%{transform:rotate(var(--a)) translateX(0) scale(1);opacity:1}100%{transform:rotate(var(--a)) translateX(34px) scale(.2);opacity:0}}
+        .token.flying-home{transition:top .5s cubic-bezier(.5,0,.3,1),left .5s cubic-bezier(.5,0,.3,1);z-index:45}
     </style>
 </head>
 <body class="text-white flex flex-col items-center justify-between p-2 sm:p-4">
@@ -634,18 +855,11 @@
                     <span id="home-user-name" class="font-bold text-xs text-amber-200 truncate max-w-[140px]">Player</span>
                 </div>
 
-                <!-- 3. Imperial Crown & PLAY NOW Bronze Carved Button -->
-                <div class="text-center py-2 relative">
-                    <!-- Majestic 3D Crown & Board Vignette -->
-                    <div class="flex items-center justify-center relative mb-2">
-                        <div class="text-5xl sm:text-6xl filter drop-shadow-2xl">
-                            👑
-                        </div>
-                    </div>
-
-                    <!-- PLAY NOW Sculpted Plate -->
-                    <button id="btn-play-now-main" class="px-8 py-2.5 rounded-2xl royal-plate-btn text-base sm:text-lg font-black royal-embossed-gold tracking-widest uppercase cursor-pointer transition">
-                        PLAY NOW
+                <!-- Friends button -->
+                <div class="text-center">
+                    <button id="btn-open-friends" class="relative px-5 py-2 rounded-2xl royal-sub-btn text-xs font-black text-amber-200 tracking-wider uppercase active:scale-95 transition">
+                        👥 Friends
+                        <span id="fr-home-badge" class="fr-dot hidden">0</span>
                     </button>
                 </div>
 
@@ -769,6 +983,10 @@
                         <span id="lobby-code" class="text-sm font-extrabold tracking-widest text-amber-300 bg-slate-900/80 px-2 py-0.5 rounded border border-amber-400/50">----</span>
                     </div>
                     <div id="lobby-players" class="text-xs text-slate-200 space-y-1 mb-3"></div>
+                    <div class="grid grid-cols-2 gap-2 mb-2">
+                        <button id="lobby-invite-btn" class="py-2 rounded-xl bg-blue-600 hover:bg-blue-500 border border-blue-300/60 text-white font-bold text-[11px]">👥 Invite Friends</button>
+                        <button id="lobby-link-btn" class="py-2 rounded-xl bg-slate-700 hover:bg-slate-600 border border-slate-400/60 text-white font-bold text-[11px]">🔗 Copy Link</button>
+                    </div>
                     <button id="start-online-btn" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow">
                         START MATCH NOW
                     </button>
@@ -837,98 +1055,105 @@
         </div>
     </div>
 
-    <!-- Profile Pop-Up Window Modal -->
-    <div id="profile-modal" class="fixed inset-0 z-[85] bg-slate-950/90 backdrop-blur-md hidden items-center justify-center p-4 overflow-y-auto">
-        <div class="w-full max-w-sm royal-gold-frame border-2 border-amber-400/80 rounded-3xl p-5 shadow-2xl relative my-auto text-white">
-            <button id="profile-modal-close-btn" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 hover:text-white flex items-center justify-center text-sm font-bold transition">✕</button>
+    <!-- Profile / Statistics Modal -->
+    <div id="profile-modal" class="fixed inset-0 z-[85] bg-slate-950/90 backdrop-blur-md hidden items-start justify-center p-3 overflow-y-auto">
+        <div class="w-full max-w-sm relative my-auto pt-5">
+            <div class="stats-ribbon">STATISTICS</div>
+            <div class="stats-card">
+                <button id="profile-modal-close-btn" class="absolute top-2 right-2 w-8 h-8 rounded-full bg-slate-900/70 border border-amber-400/70 text-amber-200 flex items-center justify-center text-sm font-bold z-10">✕</button>
 
-            <!-- Header Title -->
-            <div class="text-center mb-4">
-                <h3 class="text-lg font-black text-amber-300 tracking-wider uppercase drop-shadow">Player Profile</h3>
-                <p class="text-[11px] text-slate-300">View and customize your in-game identity</p>
-            </div>
+                <div class="stats-idbar"><span>🌍</span><span id="stats-uid" class="truncate">local</span></div>
 
-            <!-- Avatar Upload Section -->
-            <div class="flex flex-col items-center mb-4">
-                <div class="relative group cursor-pointer" id="avatar-upload-trigger" title="Click to upload avatar">
-                    <div id="modal-avatar-preview" class="w-20 h-20 rounded-full bg-gradient-to-br from-amber-500 via-orange-500 to-amber-600 border-4 border-yellow-300 shadow-xl flex items-center justify-center text-4xl overflow-hidden">
-                        👤
+                <div class="stats-profile">
+                    <div id="avatar-upload-trigger" class="stats-avatar cursor-pointer" title="Change avatar">
+                        <div id="modal-avatar-preview" class="w-full h-full flex items-center justify-center text-5xl overflow-hidden">👤</div>
+                        <span class="stats-avatar-edit">✎</span>
                     </div>
-                    <div class="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-xs font-bold transition backdrop-blur-[1px]">
-                        📷 Change
+                    <div class="flex-1 min-w-0 stats-profile-right">
+                        <div id="stats-name" class="stats-name truncate">Player</div>
+                        <input id="profile-status-input" type="text" maxlength="40" placeholder="Add your status..." autocomplete="off" class="stats-status">
                     </div>
-                    <div class="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-amber-500 border-2 border-slate-900 flex items-center justify-center text-[10px] text-slate-950 font-black shadow">
-                        ✎
-                    </div>
+                    <input id="avatar-file-input" type="file" accept="image/*" class="hidden">
                 </div>
-                <input id="avatar-file-input" type="file" accept="image/*" class="hidden">
-                <p class="text-[10px] text-amber-200/80 font-medium mt-1.5">Tap photo to upload avatar</p>
-            </div>
 
-            <!-- Current Login Method Badge -->
-            <div class="p-2.5 rounded-2xl bg-slate-900/80 border border-slate-700/80 flex items-center justify-between mb-3 shadow-inner">
-                <div class="flex items-center gap-2">
-                    <span id="profile-provider-icon" class="text-base">🎮</span>
+                <div class="stats-rows">
+                    <div class="stats-row"><span class="stats-ico">👍</span><span class="stats-lbl">Games Won</span><span id="st-won" class="stats-val">0</span></div>
+                    <div class="stats-row"><span class="stats-ico">👎</span><span class="stats-lbl">Games Lost</span><span id="st-lost" class="stats-val">0</span></div>
+                    <div class="stats-row"><span class="stats-ico">🏆</span><span class="stats-lbl">Win Streak</span><span id="st-streak" class="stats-val">0</span></div>
+                    <div class="stats-row"><span class="stats-ico">🎯</span><span class="stats-lbl">Tokens Captured</span><span id="st-captured" class="stats-val">0</span></div>
+                    <div class="stats-row"><span class="stats-ico">💥</span><span class="stats-lbl">Tokens Killed</span><span id="st-killed" class="stats-val">0</span></div>
+                    <div class="stats-row"><span class="stats-ico">🏅</span><span class="stats-lbl">Performance Rating</span><span id="st-rating" class="stats-val">0</span></div>
+                    <div class="stats-row"><span class="stats-ico">👑</span><span class="stats-lbl">Tournaments Won</span><span id="st-tourney" class="stats-val">0</span></div>
+                </div>
+
+                <div class="stats-actions">
+                    <button id="stats-fb-btn" class="stats-fb">Login with Facebook</button>
+                    <button id="stats-x-btn" class="stats-x">Login with X</button>
+                    <button id="stats-google-btn" class="stats-white">Login with Google</button>
+                    <button id="profile-switch-auth-btn" class="hidden"></button>
+                </div>
+
+                <div class="text-center mt-3">
+                    <button id="edit-profile-toggle" class="stats-edit-btn">✎ Edit Profile</button>
+                </div>
+
+                <div id="edit-profile-panel" class="hidden mt-3 space-y-2.5 p-3 rounded-2xl bg-slate-950/60 border border-blue-400/40">
                     <div>
-                        <div class="text-[10px] text-slate-400 font-semibold uppercase">Login Method</div>
-                        <div id="profile-provider-label" class="text-xs font-bold text-white">Play as Guest</div>
+                        <label class="block text-[11px] font-bold text-blue-100 uppercase tracking-wider mb-1">Display Name</label>
+                        <input id="profile-name-input" type="text" maxlength="14" placeholder="Your Name" autocomplete="off" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs text-white font-bold focus:outline-none focus:border-amber-400">
                     </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-blue-100 uppercase tracking-wider mb-1">Date of Birth</label>
+                        <input id="profile-dob-input" type="date" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs text-white font-semibold focus:outline-none focus:border-amber-400">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-blue-100 uppercase tracking-wider mb-1">Country / Region</label>
+                        <select id="profile-country-select" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs text-white font-semibold focus:outline-none focus:border-amber-400">
+                            <option value="IN">🇮🇳 India</option><option value="US">🇺🇸 United States</option><option value="GB">🇬🇧 United Kingdom</option>
+                            <option value="CA">🇨🇦 Canada</option><option value="AU">🇦🇺 Australia</option><option value="AE">🇦🇪 United Arab Emirates</option>
+                            <option value="SA">🇸🇦 Saudi Arabia</option><option value="PK">🇵🇰 Pakistan</option><option value="BD">🇧🇩 Bangladesh</option>
+                            <option value="NP">🇳🇵 Nepal</option><option value="LK">🇱🇰 Sri Lanka</option><option value="MY">🇲🇾 Malaysia</option>
+                            <option value="SG">🇸🇬 Singapore</option><option value="DE">🇩🇪 Germany</option><option value="FR">🇫🇷 France</option>
+                            <option value="BR">🇧🇷 Brazil</option><option value="RU">🇷🇺 Russia</option><option value="JP">🇯🇵 Japan</option>
+                            <option value="OTHER">🌐 Other</option>
+                        </select>
+                    </div>
+                    <div id="profile-status-msg" class="text-[11px] text-center text-amber-300 font-bold hidden"></div>
+                    <button id="profile-save-btn" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black text-xs uppercase tracking-wider shadow border-b-4 border-amber-800 active:translate-y-0.5">Save Profile</button>
                 </div>
-                <button id="profile-switch-auth-btn" class="px-2.5 py-1 rounded-lg bg-blue-600/80 hover:bg-blue-500 border border-blue-400/60 text-[10px] font-bold text-white transition active:scale-95">
-                    Switch / Login
-                </button>
-            </div>
-
-            <!-- Profile Form Fields -->
-            <div class="space-y-2.5">
-                <!-- Display Name Field -->
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-300 uppercase tracking-wider mb-1">Display Name</label>
-                    <input id="profile-name-input" type="text" maxlength="14" placeholder="Your Name" autocomplete="off" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs text-white font-bold focus:outline-none focus:border-amber-400">
-                </div>
-
-                <!-- Date of Birth Field -->
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-300 uppercase tracking-wider mb-1">Date of Birth</label>
-                    <input id="profile-dob-input" type="date" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs text-white font-semibold focus:outline-none focus:border-amber-400">
-                </div>
-
-                <!-- Country Selector Field -->
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-300 uppercase tracking-wider mb-1">Country / Region</label>
-                    <select id="profile-country-select" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs text-white font-semibold focus:outline-none focus:border-amber-400">
-                        <option value="IN">🇮🇳 India</option>
-                        <option value="US">🇺🇸 United States</option>
-                        <option value="GB">🇬🇧 United Kingdom</option>
-                        <option value="CA">🇨🇦 Canada</option>
-                        <option value="AU">🇦🇺 Australia</option>
-                        <option value="AE">🇦🇪 United Arab Emirates</option>
-                        <option value="SA">🇸🇦 Saudi Arabia</option>
-                        <option value="PK">🇵🇰 Pakistan</option>
-                        <option value="BD">🇧🇩 Bangladesh</option>
-                        <option value="NP">🇳🇵 Nepal</option>
-                        <option value="LK">🇱🇰 Sri Lanka</option>
-                        <option value="MY">🇲🇾 Malaysia</option>
-                        <option value="SG">🇸🇬 Singapore</option>
-                        <option value="DE">🇩🇪 Germany</option>
-                        <option value="FR">🇫🇷 France</option>
-                        <option value="BR">🇧🇷 Brazil</option>
-                        <option value="RU">🇷🇺 Russia</option>
-                        <option value="JP">🇯🇵 Japan</option>
-                        <option value="OTHER">🌐 Other</option>
-                    </select>
-                </div>
-
-                <!-- Status Feedback -->
-                <div id="profile-status-msg" class="text-[11px] text-center text-amber-300 font-bold hidden pt-1"></div>
-
-                <!-- Save Profile Button -->
-                <button id="profile-save-btn" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg border-b-4 border-amber-800 active:translate-y-0.5 transition mt-2">
-                    Save Profile
-                </button>
             </div>
         </div>
     </div>
+
+
+    <!-- Friends / Social Modal -->
+    <div id="friends-modal" class="fixed inset-0 z-[88] bg-slate-950/90 backdrop-blur-md hidden items-start justify-center p-3 overflow-y-auto">
+        <div class="w-full max-w-sm my-auto royal-gold-frame border-2 border-amber-400/80 rounded-3xl p-4 text-white relative">
+            <button id="friends-close-btn" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-800 border border-slate-600 text-slate-300 flex items-center justify-center text-sm font-bold">✕</button>
+            <div class="text-center mb-3">
+                <h3 class="text-lg font-black text-amber-300 tracking-wider uppercase">Friends</h3>
+                <p id="fr-sub" class="text-[11px] text-slate-300">Play and invite your friends</p>
+            </div>
+            <div id="push-row" class="flex items-center justify-between gap-2 mb-3 p-2.5 rounded-2xl bg-slate-950/70 border border-slate-700">
+                <div class="min-w-0">
+                    <div class="text-[11px] font-black text-amber-200">🔔 Invite notifications</div>
+                    <div id="push-desc" class="text-[10px] text-slate-400">Get alerted when friends invite you</div>
+                </div>
+                <button id="push-toggle-btn" class="fr-btn g py-2 px-3">Enable</button>
+            </div>
+            <div class="grid grid-cols-4 gap-1 mb-3" id="fr-tabs">
+                <button data-tab="friends" class="fr-tab">Friends</button>
+                <button data-tab="requests" class="fr-tab">Requests<span id="fr-req-badge" class="fr-dot hidden">0</span></button>
+                <button data-tab="add" class="fr-tab">Add</button>
+                <button data-tab="blocked" class="fr-tab">Blocked</button>
+            </div>
+            <div id="fr-body" class="space-y-2 max-h-[58vh] overflow-y-auto pr-0.5"></div>
+        </div>
+    </div>
+
+    <!-- Social toasts: invites + notices -->
+    <div id="invite-stack" class="fixed top-2 left-1/2 -translate-x-1/2 z-[120] w-[min(94vw,380px)] space-y-2 pointer-events-none"></div>
+    <div id="notice-toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-[121] hidden px-4 py-2 rounded-xl bg-slate-900 border border-amber-400/70 text-xs font-bold text-amber-200 shadow-2xl max-w-[90vw] text-center"></div>
 
     <!-- Login / Authentication Modal -->
     <div id="auth-modal" class="fixed inset-0 z-[80] bg-slate-950/90 backdrop-blur-md hidden items-center justify-center p-4">
@@ -987,10 +1212,41 @@
             <div class="text-5xl mb-2">🏆</div>
             <h2 class="text-2xl font-bold text-amber-300 mb-1">GAME OVER!</h2>
             <p class="text-xs text-slate-300 mb-4">Final Match Leaderboard</p>
-            <div id="leaderboard-list" class="space-y-2 mb-5 text-left"></div>
+            <div id="match-result-banner" class="mb-3 text-sm font-black tracking-wide"></div>
+            <div id="leaderboard-list" class="space-y-2 mb-4 text-left"></div>
+            <div id="match-stats-bar" class="grid grid-cols-3 gap-2 mb-5">
+                <div class="rounded-xl bg-slate-800 border border-blue-400/50 py-2"><div id="ms-played" class="text-xl font-black text-white">0</div><div class="text-[10px] font-bold text-slate-300 uppercase">Played</div></div>
+                <div class="rounded-xl bg-slate-800 border border-emerald-400/50 py-2"><div id="ms-won" class="text-xl font-black text-emerald-300">0</div><div class="text-[10px] font-bold text-slate-300 uppercase">Won</div></div>
+                <div class="rounded-xl bg-slate-800 border border-rose-400/50 py-2"><div id="ms-lost" class="text-xl font-black text-rose-300">0</div><div class="text-[10px] font-bold text-slate-300 uppercase">Lost</div></div>
+            </div>
             <button id="play-again-btn" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-bold text-base shadow-lg border-b-4 border-orange-700 active:translate-y-0.5 transition">
                 NEW MATCH
             </button>
+        </div>
+    </div>
+
+
+    <!-- In-Game Chat (Online Rooms) -->
+    <button id="chat-toggle-btn" title="Room chat" aria-label="Open room chat">
+        <span>💬</span>
+        <span id="chat-unread-badge">0</span>
+    </button>
+
+    <div id="chat-panel" role="dialog" aria-label="Room chat">
+        <div id="chat-header">
+            <div class="flex items-center gap-2">
+                <span class="text-base">💬</span>
+                <div>
+                    <div class="text-xs font-black text-amber-200 tracking-wide uppercase leading-none">Room Chat</div>
+                    <div id="chat-room-label" class="text-[9px] text-amber-100/60 font-semibold">Online room</div>
+                </div>
+            </div>
+            <button id="chat-close-btn" aria-label="Close chat">✕</button>
+        </div>
+        <div id="chat-messages"></div>
+        <div id="chat-input-row">
+            <input id="chat-input" type="text" maxlength="200" placeholder="Type a message..." autocomplete="off">
+            <button id="chat-send-btn">Send</button>
         </div>
     </div>
 
@@ -1041,6 +1297,7 @@
         /* =========================================================================
            1. AUDIO ENGINE (Web Audio API - No external files)
            ========================================================================= */
+        const DICE_ROLL_MS = 2000;
         const SoundFX = {
             enabled: true,
             ctx: null,
@@ -1070,8 +1327,11 @@
                 osc.stop(now + duration);
             },
             diceRoll() {
-                for (let i = 0; i < 6; i++) {
-                    this.tone(240 + Math.random() * 220, 'triangle', 0.05, 0.09, i * 0.055);
+                const n = 18;
+                for (let i = 0; i < n; i++) {
+                    const t = i / n;
+                    const delay = (t * t * 0.5 + t * 0.5) * (DICE_ROLL_MS / 1000 - 0.1);
+                    this.tone(220 + Math.random() * 240, 'triangle', 0.05, 0.09 - t * 0.03, delay);
                 }
             },
             move() {
@@ -1194,11 +1454,78 @@
             }
         }
 
+
+        /* ---------- Player statistics ---------- */
+        const defaultStats = { won:0, lost:0, streak:0, captured:0, killed:0, tourney:0, xp:0, level:1, coins:1000, gems:0, status:'' };
+        function getStats() {
+            if (!playerProfile.stats) playerProfile.stats = { ...defaultStats };
+            else playerProfile.stats = { ...defaultStats, ...playerProfile.stats };
+            return playerProfile.stats;
+        }
+        function perfRating(s) {
+            const games = s.won + s.lost;
+            if (!games) return 0;
+            return Math.max(0, Math.round(((s.won * 5 - s.lost * 2 + s.captured * 0.5 - s.killed * 0.25) / 2) * 10) / 10);
+        }
+        function addXp(n) {
+            const s = getStats();
+            s.xp += n;
+            while (s.xp >= 180 * s.level) { s.xp -= 180 * s.level; s.level++; s.gems += 5; s.coins += 100; }
+        }
+        function renderStats() {
+            const s = getStats();
+            const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+            set('st-won', s.won); set('st-lost', s.lost); set('st-streak', s.streak);
+            set('st-captured', s.captured); set('st-killed', s.killed);
+            set('st-rating', perfRating(s)); set('st-tourney', s.tourney);
+            set('stats-name', playerProfile.name); set('stats-coins', s.coins.toLocaleString('en-IN'));
+            set('stats-gems', s.gems); set('stats-level', s.level);
+            set('stats-uid', playerProfile.uid || 'local');
+            const need = 180 * s.level;
+            set('stats-xp-text', s.xp + '/' + need);
+            const f = document.getElementById('stats-xp-fill'); if (f) f.style.width = Math.min(100, s.xp / need * 100) + '%';
+            const st = document.getElementById('profile-status-input'); if (st && document.activeElement !== st) st.value = s.status || '';
+        }
+        function myStatColor() { return online.mode ? online.myColor : 'red'; }
+        let _prevTokens = null;
+        function trackTokenStats() {
+            const me = myStatColor();
+            if (!state.tokens || !state.tokens[me]) return;
+            const snap = JSON.parse(JSON.stringify(state.tokens));
+            if (_prevTokens) {
+                const mover = state.activeColors[state.turnIdx];
+                let changed = false;
+                Object.keys(snap).forEach(c => {
+                    (snap[c] || []).forEach((p, i) => {
+                        const old = (_prevTokens[c] || [])[i];
+                        if (old !== undefined && old >= 0 && old <= 50 && p === -1) {
+                            const s = getStats();
+                            if (c === me) { s.killed++; changed = true; }
+                            else if (mover === me) { s.captured++; addXp(2); changed = true; }
+                        }
+                    });
+                });
+                if (changed) saveProfile();
+            }
+            _prevTokens = snap;
+        }
+        function recordMatchResult() {
+            if (state._statsDone) return;
+            state._statsDone = true;
+            const me = myStatColor();
+            if (!state.activeColors.includes(me) && !(state.winners || []).includes(me)) return;
+            const s = getStats();
+            if (state.winners[0] === me) { s.won++; s.streak++; s.coins += 100; addXp(30); }
+            else { s.lost++; s.streak = 0; s.coins += 10; addXp(10); }
+            saveProfile();
+        }
+
         function saveProfile() {
             try {
                 localStorage.setItem('ludoUserProfile', JSON.stringify(playerProfile));
             } catch (e) {}
             updateProfileUI();
+            if (window.__Social) window.__Social.syncProfile();
         }
 
         function renderAvatarInElement(el, fallbackText) {
@@ -1255,6 +1582,7 @@
             if (pProvIcn) pProvIcn.textContent = providerIcons[playerProfile.provider] || '🎮';
             renderAvatarInElement(pPreview, playerProfile.avatar);
 
+            renderStats();
             const gInput = document.getElementById('guest-name-input');
             if (gInput && playerProfile.provider === 'guest') gInput.value = playerProfile.name;
         }
@@ -1421,6 +1749,17 @@
             setTimeout(closeProfileModal, 600);
         });
 
+
+        document.getElementById('edit-profile-toggle').addEventListener('click', () => {
+            document.getElementById('edit-profile-panel').classList.toggle('hidden');
+        });
+        document.getElementById('profile-status-input').addEventListener('change', (e) => {
+            getStats().status = e.target.value.trim(); saveProfile();
+        });
+        document.getElementById('stats-fb-btn').addEventListener('click', () => { closeProfileModal(); openAuthModal(); loginWithOAuth('facebook'); });
+        document.getElementById('stats-google-btn').addEventListener('click', () => { closeProfileModal(); openAuthModal(); loginWithOAuth('google'); });
+                document.getElementById('stats-x-btn').addEventListener('click', () => { closeProfileModal(); openAuthModal(); loginWithOAuth('twitter'); });
+
         document.getElementById('login-google-btn').addEventListener('click', () => loginWithOAuth('google'));
         document.getElementById('login-facebook-btn').addEventListener('click', () => loginWithOAuth('facebook'));
         document.getElementById('login-x-btn').addEventListener('click', () => loginWithOAuth('twitter'));
@@ -1555,10 +1894,7 @@
             });
         });
 
-        document.getElementById('btn-play-now-main').addEventListener('click', () => {
-            showHomeView('online');
-        });
-
+        
         // Mode 1: Online Multiplayer
         document.getElementById('btn-mode-online').addEventListener('click', () => {
             showHomeView('online');
@@ -1620,6 +1956,9 @@
             state.winners = [];
             state.consecutiveSixes = 0;
             state.tokens = {};
+            state._statsDone = false;
+            _prevTokens = null;
+            Object.keys(tokenShown).forEach(k => { (tokenAnim[k] && tokenAnim[k].timers || []).forEach(clearTimeout); delete tokenAnim[k]; delete tokenShown[k]; });
 
             COLORS.forEach(c => {
                 const isActive = state.activeColors.includes(c);
@@ -1696,7 +2035,96 @@
             return list;
         }
 
+
+        /* ---------- Step-by-step token hopping ---------- */
+        const HOP_STEP_MS = 190;
+        const tokenShown = {};
+        const tokenAnim = {};
+        let hopBusyUntil = 0;
+
+
+        function playCaptureEffect(el, color) {
+            const layer = document.getElementById('tokens-layer');
+            if (!layer || !el) return;
+            const top = parseFloat(el.style.top), left = parseFloat(el.style.left);
+            if (!isNaN(top) && !isNaN(left)) {
+                const burst = document.createElement('div');
+                burst.className = 'cap-burst cap-' + color;
+                burst.style.top = top + '%';
+                burst.style.left = left + '%';
+                let parts = '<div class="cap-ring"></div><div class="cap-pop">💥</div>';
+                for (let i = 0; i < 10; i++) parts += `<span class="cap-dot" style="--a:${i * 36}deg"></span>`;
+                burst.innerHTML = parts;
+                layer.appendChild(burst);
+                setTimeout(() => burst.remove(), 800);
+            }
+            try {
+                el.animate(
+                    [{ rotate: '0deg', scale: 1, opacity: 1 }, { rotate: '-18deg', scale: 1.45, opacity: 1 },
+                     { rotate: '18deg', scale: 1.2, opacity: 0.85 }, { rotate: '0deg', scale: 0.8, opacity: 0.9 }],
+                    { duration: 380, easing: 'ease-in-out' }
+                );
+            } catch (e) {}
+            SoundFX.capture();
+            if (navigator.vibrate) { try { navigator.vibrate(60); } catch (e) {} }
+        }
+
+        function placeToken(el, color, idx, pos, top, left) {
+            const key = color + idx;
+            const prev = tokenShown[key];
+            const A = tokenAnim[key];
+
+            if (A && A.target === pos) { A.final = [top, left]; return; }
+            if (A) { A.timers.forEach(clearTimeout); delete tokenAnim[key]; el.classList.remove('hopping'); }
+            tokenShown[key] = pos;
+
+            const setPos = (t, l) => { el.style.top = t + '%'; el.style.left = l + '%'; };
+
+            if (prev !== undefined && prev >= 0 && pos > prev && pos - prev <= 6) {
+                const anim = { target: pos, final: [top, left], timers: [] };
+                tokenAnim[key] = anim;
+                el.classList.add('hopping');
+                const total = pos - prev;
+                hopBusyUntil = Math.max(hopBusyUntil, Date.now() + total * HOP_STEP_MS + 120);
+                for (let s = 1; s <= total; s++) {
+                    anim.timers.push(setTimeout(() => {
+                        const p = prev + s;
+                        const [t, l] = (s === total) ? anim.final : getTokenCoordsPercent(color, idx, p);
+                        setPos(t, l);
+                        try {
+                            el.animate(
+                                [{ translate: '0 0', scale: 1 }, { translate: '0 -32%', scale: 1.28 }, { translate: '0 0', scale: 1 }],
+                                { duration: HOP_STEP_MS, easing: 'ease-out' }
+                            );
+                        } catch (e) {}
+                        SoundFX.tone(470 + s * 45, 'sine', 0.05, 0.07);
+                        if (s === total) { el.classList.remove('hopping'); delete tokenAnim[key]; }
+                    }, (s - 1) * HOP_STEP_MS));
+                }
+                return;
+            }
+
+            // Captured: wait for the capturing token to land, play impact effect, then send back to base
+            if (prev !== undefined && prev >= 0 && pos === -1) {
+                const anim = { target: -1, final: [top, left], timers: [] };
+                tokenAnim[key] = anim;
+                const wait = Math.max(0, hopBusyUntil - Date.now());
+                anim.timers.push(setTimeout(() => {
+                    playCaptureEffect(el, color);
+                    anim.timers.push(setTimeout(() => {
+                        el.classList.add('flying-home');
+                        setPos(anim.final[0], anim.final[1]);
+                        anim.timers.push(setTimeout(() => { el.classList.remove('flying-home'); delete tokenAnim[key]; }, 520));
+                    }, 380));
+                }, wait));
+                return;
+            }
+
+            setPos(top, left);
+        }
+
         function renderTokens(highlightMovable = false) {
+            trackTokenStats();
             const layer = document.getElementById('tokens-layer');
             const currentColor = state.activeColors[state.turnIdx];
             const movable = highlightMovable ? getMovableTokens(currentColor, state.diceValue) : [];
@@ -1747,8 +2175,7 @@
                     const isMovable = color === currentColor && movable.includes(idx) && playerRoles[currentColor] === 'human' && state.phase === 'SELECTING';
                     if (isMovable) el.classList.add('movable');
 
-                    el.style.top = `${topPct + stackOffsetY}%`;
-                    el.style.left = `${leftPct + stackOffsetX}%`;
+                    placeToken(el, color, idx, pos, topPct + stackOffsetY, leftPct + stackOffsetX);
 
                     el.innerHTML = `<div class="token-pin"></div>${stackCount > 1 ? `<span class="token-count">${stackCount}</span>` : ''}`;
 
@@ -1828,7 +2255,7 @@
             clearTimeout(window._diceTimeout);
             window._diceTimeout = setTimeout(() => {
                 if (cube) cube.classList.remove('rolling');
-            }, 1200);
+            }, DICE_ROLL_MS + 400);
 
             setTimeout(() => {
                 clearTimeout(window._diceTimeout);
@@ -1882,7 +2309,7 @@
                 } else {
                     updateTurnUI(`Rolled ${value}! Pick a glowing token`);
                 }
-            }, 620);
+            }, DICE_ROLL_MS);
         }
 
         function chooseAIMove(color, movable, roll) {
@@ -1945,7 +2372,7 @@
             }
 
             if (captured) {
-                SoundFX.capture();
+                /* capture sound + effect play when the token lands (see playCaptureEffect) */
             } else if (newPos === 56) {
                 SoundFX.homeEnter();
             }
@@ -1965,7 +2392,8 @@
                     // Add remaining player last
                     const last = state.activeColors.find(c => !state.winners.includes(c));
                     if (last) state.winners.push(last);
-                    showLeaderboard();
+                    const lbDelay = Math.max(0, hopBusyUntil - Date.now()) + 300;
+                    setTimeout(showLeaderboard, lbDelay);
                     return;
                 }
             }
@@ -1974,7 +2402,8 @@
             const msg = captured ? 'Captured! Extra turn!' : (newPos === 56 ? 'Home! Extra turn!' : (roll === 6 ? 'Rolled 6! Extra turn!' : ''));
             if (msg) updateTurnUI(msg);
 
-            setTimeout(() => nextTurn(extraTurn), 480);
+            const hopSteps = (oldPos === -1) ? 1 : Math.max(1, newPos - oldPos);
+            setTimeout(() => nextTurn(extraTurn), 480 + (hopSteps > 1 ? hopSteps * HOP_STEP_MS : 0) + (captured ? 500 : 0));
             syncState();
         }
 
@@ -2006,6 +2435,18 @@
 
         function showLeaderboard() {
             state.phase = 'GAMEOVER';
+            recordMatchResult();
+            (function () {
+                const s = getStats(), me = myStatColor();
+                const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+                set('ms-played', s.won + s.lost); set('ms-won', s.won); set('ms-lost', s.lost);
+                const r = document.getElementById('match-result-banner');
+                if (r) {
+                    const won = state.winners[0] === me;
+                    r.textContent = won ? '🎉 You Won!' : '😔 You Lost';
+                    r.className = 'mb-3 text-sm font-black tracking-wide ' + (won ? 'text-emerald-300' : 'text-rose-300');
+                }
+            })();
             const list = document.getElementById('leaderboard-list');
             list.innerHTML = '';
             const medals = ['🥇 1st Place', '🥈 2nd Place', '🥉 3rd Place', '4th Place'];
@@ -2049,7 +2490,7 @@
                         clearTimeout(window._diceTimeout);
                         window._diceTimeout = setTimeout(() => {
                             if (cube) cube.classList.remove('rolling');
-                        }, 1200);
+                        }, DICE_ROLL_MS + 400);
                     }
                     sendAction({
                         type: 'roll',
@@ -2278,7 +2719,8 @@
            ===================================================================== */
         const online = {
             mode: false, isHost: false, myColor: null, roomCode: null, count: 4,
-            token: null, misses: {}, deadline: 0, lastTurnKey: '', timer: null, heartbeat: null
+            token: null, misses: {}, deadline: 0, lastTurnKey: '', timer: null, heartbeat: null,
+            chatRef: null, chatOpen: false, unread: 0, lastChatAt: 0
         };
         let onlineCount = 4;
         const TURN_MS = 30000;
@@ -2387,7 +2829,7 @@
                         clearTimeout(window._diceTimeout);
                         window._diceTimeout = setTimeout(() => {
                             if (cubeEl) cubeEl.classList.remove('rolling');
-                        }, 1200);
+                        }, DICE_ROLL_MS + 400);
                     }
                 } else {
                     clearTimeout(window._diceTimeout);
@@ -2422,6 +2864,17 @@
         }
 
         function resetOnline() {
+            if (online.chatRef) { online.chatRef.off(); online.chatRef = null; }
+            online.chatOpen = false;
+            online.unread = 0;
+            online.chatSeenAt = 0;
+            online.lastChatAt = 0;
+            const chatBox = document.getElementById('chat-messages');
+            if (chatBox) chatBox.innerHTML = '';
+            const chatPanel = document.getElementById('chat-panel');
+            if (chatPanel) chatPanel.classList.remove('open');
+            const chatBtn = document.getElementById('chat-toggle-btn');
+            if (chatBtn) chatBtn.classList.remove('chat-visible');
             if (online.heartbeat) clearInterval(online.heartbeat);
             if (online.timer) clearInterval(online.timer);
             online.heartbeat = null; online.timer = null;
@@ -2454,6 +2907,7 @@
                 renderLobby();
                 watchSeats();
                 listenActions();
+                setupChat();
             }).catch(() => setNetStatus('Write denied'));
         }
 
@@ -2498,6 +2952,134 @@
                 }
             });
         }
+
+
+        /* ---------- ROOM CHAT ---------- */
+        function updateChatVisibility() {
+            const btn = document.getElementById('chat-toggle-btn');
+            if (!btn) return;
+            btn.classList.toggle('chat-visible', !!online.mode);
+            if (!online.mode) closeChatPanel();
+        }
+
+        function updateChatUnread() {
+            const badge = document.getElementById('chat-unread-badge');
+            if (!badge) return;
+            badge.textContent = online.unread > 99 ? '99+' : String(online.unread);
+            badge.classList.toggle('show', online.unread > 0);
+        }
+
+        function setupChat() {
+            if (!db || !online.roomCode) return;
+            if (online.chatRef) online.chatRef.off();
+            online.chatRef = roomRef('chat');
+            const label = document.getElementById('chat-room-label');
+            if (label) label.textContent = 'Room ' + online.roomCode;
+            online.chatRef.limitToLast(60).on('value', renderChatMessages);
+            updateChatVisibility();
+        }
+
+        function renderChatMessages(snap) {
+            const box = document.getElementById('chat-messages');
+            if (!box) return;
+            const data = snap.val() || {};
+            const msgs = Object.entries(data)
+                .map(([id, m]) => ({ id, ...m }))
+                .sort((a, b) => (a.at || 0) - (b.at || 0));
+
+            box.innerHTML = '';
+            if (!msgs.length) {
+                const empty = document.createElement('div');
+                empty.className = 'chat-empty';
+                empty.textContent = 'No messages yet. Say hello to your opponents!';
+                box.appendChild(empty);
+                return;
+            }
+
+            msgs.forEach(m => {
+                const mine = m.token === online.token;
+                const wrap = document.createElement('div');
+                wrap.className = 'chat-msg' + (mine ? ' mine' : '');
+
+                if (!mine) {
+                    const author = document.createElement('span');
+                    author.className = 'chat-author';
+                    author.textContent = m.name || 'Player';
+                    if (m.color && COLOR_META[m.color]) {
+                        author.style.color = m.color === 'yellow' ? '#fde047' : (m.color === 'green' ? '#4ade80' : (m.color === 'red' ? '#f87171' : '#60a5fa'));
+                    }
+                    wrap.appendChild(author);
+                }
+
+                const text = document.createElement('span');
+                text.className = 'chat-text';
+                text.textContent = m.text || '';
+                wrap.appendChild(text);
+                box.appendChild(wrap);
+            });
+
+            box.scrollTop = box.scrollHeight;
+
+            if (!online.chatOpen) {
+                const incoming = msgs.filter(m => m.token !== online.token && (m.at || 0) > (online.chatSeenAt || 0));
+                if (incoming.length) {
+                    online.unread += incoming.length;
+                    online.chatSeenAt = incoming[incoming.length - 1].at || Date.now();
+                    updateChatUnread();
+                }
+            }
+        }
+
+        function sendChatMessage() {
+            const input = document.getElementById('chat-input');
+            if (!input) return;
+            const text = input.value.replace(/\s+/g, ' ').trim();
+            if (!text) return;
+            if (!online.mode || !db || !online.roomCode) return;
+            const now = Date.now();
+            if (now - online.lastChatAt < 500) return;
+            online.lastChatAt = now;
+
+            roomRef('chat').push({
+                token: online.token,
+                name: playerProfile.name || 'Player',
+                color: online.myColor || null,
+                text: text.slice(0, 200),
+                at: now
+            });
+            input.value = '';
+            input.focus();
+        }
+
+        function openChatPanel() {
+            const panel = document.getElementById('chat-panel');
+            if (!panel) return;
+            panel.classList.add('open');
+            online.chatOpen = true;
+            online.unread = 0;
+            updateChatUnread();
+            setTimeout(() => document.getElementById('chat-input')?.focus(), 50);
+            const box = document.getElementById('chat-messages');
+            if (box) box.scrollTop = box.scrollHeight;
+        }
+
+        function closeChatPanel() {
+            const panel = document.getElementById('chat-panel');
+            if (panel) panel.classList.remove('open');
+            online.chatOpen = false;
+        }
+
+        function toggleChatPanel() {
+            if (online.chatOpen) closeChatPanel();
+            else openChatPanel();
+        }
+
+        document.getElementById('chat-toggle-btn').addEventListener('click', toggleChatPanel);
+        document.getElementById('chat-close-btn').addEventListener('click', closeChatPanel);
+        document.getElementById('chat-send-btn').addEventListener('click', sendChatMessage);
+        document.getElementById('chat-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); sendChatMessage(); }
+        });
 
         function renderLobby() {
             const el = document.getElementById('lobby-players');
@@ -2570,6 +3152,7 @@
                 db.ref('rooms/' + raw + '/seats').on('value', (s) => {
                     online.seats = s.val() || {};
                 });
+                setupChat();
             }).catch(() => setNetStatus('Connection error'));
         }
 
@@ -2687,8 +3270,577 @@
         });
         document.getElementById('exit-confirm-btn').addEventListener('click', exitMatch);
 
+
+        /* =====================================================================
+           11. SOCIAL — Friends, Requests, Blocks & Direct Match Invites
+           Firebase paths:
+             users/{fid}            profile + presence (online/status/room)
+             friends/{fid}/{other}  confirmed friendships (written both sides)
+             requests/{to}/{from}   incoming requests      sent/{from}/{to}  outgoing
+             blocks/{fid}/{other}   my blocklist
+             invites/{to}/{from}    one live invite per sender (re-invite overwrites)
+           ===================================================================== */
+        const Social = (() => {
+            const INVITE_TTL = 2 * 60 * 1000;
+            const INVITE_COOLDOWN = 8000;
+            const S = { ready: false, tab: 'friends', friends: {}, users: {}, userRefs: {}, incoming: {}, outgoing: {},
+                        blocks: {}, results: [], searching: false, lastInvite: {}, invited: {}, toasts: {}, msg: '' };
+            const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+            const $ = (id) => document.getElementById(id);
+            const me = () => playerProfile.fid;
+            const TS = () => firebase.database.ServerValue.TIMESTAMP;
+
+            function notify(msg) {
+                const t = $('notice-toast'); if (!t) return;
+                t.textContent = msg; t.classList.remove('hidden');
+                clearTimeout(notify._t); notify._t = setTimeout(() => t.classList.add('hidden'), 2800);
+            }
+            function genFid() {
+                const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                let s = 'L'; for (let i = 0; i < 6; i++) s += chars[Math.floor(Math.random() * chars.length)];
+                return s;
+            }
+            function baseUrl() { return location.href.split('?')[0].split('#')[0]; }
+            function copyText(txt, okMsg) {
+                const done = () => notify(okMsg);
+                if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(() => prompt('Copy:', txt));
+                else prompt('Copy:', txt);
+            }
+            function timeAgo(ts) {
+                if (!ts) return 'a while ago';
+                const m = Math.floor((Date.now() - ts) / 60000);
+                if (m < 1) return 'just now'; if (m < 60) return m + 'm ago';
+                const hr = Math.floor(m / 60); if (hr < 24) return hr + 'h ago';
+                return Math.floor(hr / 24) + 'd ago';
+            }
+            function presence(u) {
+                if (!u) return { dot: '#64748b', text: 'Offline', rank: 3 };
+                if (!u.online) return { dot: '#64748b', text: 'Offline · ' + timeAgo(u.lastSeen), rank: 3 };
+                if (u.status === 'match') return { dot: '#f59e0b', text: 'In a match', rank: 1 };
+                if (u.status === 'lobby') return { dot: '#3b82f6', text: 'In a lobby', rank: 0 };
+                return { dot: '#22c55e', text: 'Online', rank: 0 };
+            }
+
+            /* ---------- identity + presence ---------- */
+            async function ensureIdentity() {
+                if (!playerProfile.fid) playerProfile.fid = genFid();
+                for (let i = 0; i < 6; i++) {
+                    const snap = await db.ref('users/' + playerProfile.fid + '/token').once('value');
+                    const t = snap.val();
+                    if (t && t !== online.token) playerProfile.fid = genFid(); else break;
+                }
+                try { localStorage.setItem('ludoUserProfile', JSON.stringify(playerProfile)); } catch (e) {}
+            }
+            function syncProfile() {
+                if (!S.ready || !db) return;
+                db.ref('users/' + me()).update({
+                    token: online.token, name: playerProfile.name, nameLower: String(playerProfile.name || '').toLowerCase(),
+                    avatar: playerProfile.avatar || '👤', country: playerProfile.country || ''
+                });
+            }
+            function myStatus() {
+                if (!online.mode) return { status: 'menu', room: null };
+                const inMatch = $('setup-modal').classList.contains('hidden') && state.phase !== 'GAMEOVER';
+                return { status: inMatch ? 'match' : 'lobby', room: online.roomCode || null };
+            }
+            let lastStatusKey = '';
+            function pushStatus(force) {
+                if (!S.ready) return;
+                const st = myStatus(); const key = st.status + '|' + st.room;
+                if (!force && key === lastStatusKey) return;
+                lastStatusKey = key;
+                db.ref('users/' + me()).update({ status: st.status, room: st.room, online: true, lastSeen: TS() });
+            }
+            function startPresence() {
+                const userRef = db.ref('users/' + me());
+                db.ref('.info/connected').on('value', (s) => {
+                    if (s.val() !== true) return;
+                    userRef.onDisconnect().update({ online: false, status: 'offline', room: null, lastSeen: TS() })
+                        .then(() => { lastStatusKey = ''; pushStatus(true); });
+                });
+                setInterval(pushStatus, 2500);
+                document.addEventListener('visibilitychange', () => { if (!document.hidden) pushStatus(true); });
+            }
+
+            /* ---------- listeners ---------- */
+            function watchUser(f) {
+                if (S.userRefs[f]) return;
+                const r = db.ref('users/' + f);
+                r.on('value', (s) => { S.users[f] = s.val() || null; render(); });
+                S.userRefs[f] = r;
+            }
+            function attachListeners() {
+                db.ref('friends/' + me()).on('value', (s) => {
+                    S.friends = s.val() || {};
+                    Object.keys(S.friends).forEach(watchUser);
+                    Object.keys(S.userRefs).forEach(f => {
+                        if (!S.friends[f] && !S.incoming[f] && !S.outgoing[f] && !S.blocks[f]) { S.userRefs[f].off(); delete S.userRefs[f]; delete S.users[f]; }
+                    });
+                    render();
+                });
+                db.ref('blocks/' + me()).on('value', (s) => {
+                    S.blocks = s.val() || {};
+                    Object.keys(S.incoming).forEach(f => { if (S.blocks[f]) removeIncomingSilently(f); });
+                    render();
+                });
+                db.ref('requests/' + me()).on('value', (s) => {
+                    const val = s.val() || {};
+                    S.incoming = {};
+                    Object.entries(val).forEach(([f, r]) => {
+                        if (S.blocks[f] || S.friends[f]) { removeIncomingSilently(f); return; }
+                        S.incoming[f] = r; watchUser(f);
+                    });
+                    render();
+                });
+                db.ref('sent/' + me()).on('value', (s) => { S.outgoing = s.val() || {}; render(); });
+                const inv = db.ref('invites/' + me());
+                inv.on('child_added', (s) => receiveInvite(s.key, s.val()));
+                inv.on('child_changed', (s) => receiveInvite(s.key, s.val()));
+                inv.on('child_removed', (s) => dropToast(s.key));
+            }
+            function removeIncomingSilently(f) {
+                const u = {}; u['requests/' + me() + '/' + f] = null; u['sent/' + f + '/' + me()] = null;
+                db.ref().update(u);
+            }
+
+            /* ---------- friend requests ---------- */
+            async function sendRequest(to) {
+                if (!to) return;
+                if (to === me()) return notify("That's your own ID");
+                if (S.friends[to]) return notify('Already friends');
+                if (S.blocks[to]) return notify('Unblock this player first');
+                if (S.outgoing[to]) return notify('Request already sent');
+                if (S.incoming[to]) return acceptRequest(to);
+                const tSnap = await db.ref('users/' + to).once('value');
+                const target = tSnap.val();
+                if (!target) return notify('Player not found');
+                const blockedMe = (await db.ref('blocks/' + to + '/' + me()).once('value')).val();
+                if (blockedMe) return notify("Couldn't send request to this player");
+                const dup = (await db.ref('requests/' + to + '/' + me()).once('value')).val();
+                if (dup) return notify('Request already sent');
+                const reverse = (await db.ref('requests/' + me() + '/' + to).once('value')).val();
+                if (reverse) return acceptRequest(to);
+                const u = {};
+                u['requests/' + to + '/' + me()] = { name: playerProfile.name, avatar: playerProfile.avatar || '👤', at: TS() };
+                u['sent/' + me() + '/' + to] = { name: target.name || 'Player', avatar: target.avatar || '👤', at: TS() };
+                await db.ref().update(u);
+                notify('Friend request sent to ' + (target.name || 'player'));
+            }
+            async function acceptRequest(from) {
+                const still = (await db.ref('requests/' + me() + '/' + from).once('value')).val();
+                if (!still && !S.incoming[from]) return notify('That request is no longer available');
+                if (S.blocks[from]) return notify('Unblock this player first');
+                const u = {};
+                u['friends/' + me() + '/' + from] = { since: TS() };
+                u['friends/' + from + '/' + me()] = { since: TS() };
+                u['requests/' + me() + '/' + from] = null; u['sent/' + from + '/' + me()] = null;
+                u['requests/' + from + '/' + me()] = null; u['sent/' + me() + '/' + from] = null;
+                await db.ref().update(u);
+                notify('You are now friends!');
+            }
+            async function declineRequest(from) {
+                const u = {}; u['requests/' + me() + '/' + from] = null; u['sent/' + from + '/' + me()] = null;
+                await db.ref().update(u);
+            }
+            async function cancelRequest(to) {
+                const u = {}; u['requests/' + to + '/' + me()] = null; u['sent/' + me() + '/' + to] = null;
+                await db.ref().update(u); notify('Request cancelled');
+            }
+            async function unfriend(f) {
+                const n = (S.users[f] && S.users[f].name) || 'this player';
+                if (!confirm('Remove ' + n + ' from your friends?')) return;
+                const u = {}; u['friends/' + me() + '/' + f] = null; u['friends/' + f + '/' + me()] = null;
+                u['invites/' + me() + '/' + f] = null; u['invites/' + f + '/' + me()] = null;
+                await db.ref().update(u); notify('Friend removed');
+            }
+            async function blockUser(f, nameHint) {
+                const n = nameHint || (S.users[f] && S.users[f].name) || 'this player';
+                if (!confirm('Block ' + n + '? They will be removed from friends and can no longer send requests or invites.')) return;
+                const u = {};
+                u['friends/' + me() + '/' + f] = null; u['friends/' + f + '/' + me()] = null;
+                u['requests/' + me() + '/' + f] = null; u['sent/' + f + '/' + me()] = null;
+                u['requests/' + f + '/' + me()] = null; u['sent/' + me() + '/' + f] = null;
+                u['invites/' + me() + '/' + f] = null; u['invites/' + f + '/' + me()] = null;
+                u['blocks/' + me() + '/' + f] = { name: n, at: TS() };
+                await db.ref().update(u); notify(n + ' blocked');
+            }
+            async function unblockUser(f) { await db.ref('blocks/' + me() + '/' + f).remove(); notify('Player unblocked'); }
+
+            /* ---------- search ---------- */
+            async function search(q) {
+                q = (q || '').trim();
+                if (q.length < 2) { S.results = []; S.msg = 'Type at least 2 characters'; render(); return; }
+                S.searching = true; S.msg = 'Searching...'; render();
+                const found = {};
+                try {
+                    const idq = q.replace(/^#/, '').toUpperCase();
+                    if (/^[A-Z0-9]{5,8}$/.test(idq)) {
+                        const s = await db.ref('users/' + idq).once('value');
+                        if (s.val()) found[idq] = s.val();
+                    }
+                    const low = q.toLowerCase();
+                    const s2 = await db.ref('users').orderByChild('nameLower').startAt(low).endAt(low + '\uf8ff').limitToFirst(12).once('value');
+                    s2.forEach(c => { found[c.key] = c.val(); });
+                } catch (e) { S.msg = 'Search failed'; S.searching = false; render(); return; }
+                delete found[me()];
+                S.results = Object.entries(found).filter(([f]) => !S.blocks[f]).map(([f, u]) => ({ fid: f, ...u }));
+                S.results.forEach(r => { S.users[r.fid] = S.users[r.fid] || r; });
+                S.msg = S.results.length ? '' : 'No players found'; S.searching = false; render();
+            }
+
+            /* ---------- invites ---------- */
+            async function inviteFriend(f) {
+                const u = S.users[f];
+                if (!u || !u.online) return notify('Friend is offline');
+                if (u.status === 'match') return notify(u.name + ' is in a match');
+                if (S.lastInvite[f] && Date.now() - S.lastInvite[f] < INVITE_COOLDOWN) return notify('Invite already sent — wait a few seconds');
+                if (online.mode && $('setup-modal').classList.contains('hidden') && state.phase !== 'GAMEOVER') return notify('Match already started');
+                if (!online.mode || !online.roomCode) {
+                    closeModal(); showHomeView('online'); $('setup-modal').classList.remove('hidden');
+                    hostRoom();
+                    for (let i = 0; i < 40 && !(online.mode && online.roomCode); i++) await new Promise(r => setTimeout(r, 100));
+                    if (!online.mode) return notify('Could not create a room');
+                }
+                if (!online.isHost && online.roomCode) { /* guests may also invite into the room they joined */ }
+                const room = (await db.ref('rooms/' + online.roomCode).once('value')).val();
+                if (!room) return notify('Room not available');
+                if (room.started) return notify('Match already started');
+                const seatCount = Object.keys(room.seats || {}).length;
+                if (seatCount >= room.count) return notify('Room is full');
+                S.lastInvite[f] = Date.now();
+                const ref = db.ref('invites/' + f + '/' + me());
+                await ref.set({ fromName: playerProfile.name, fromAvatar: playerProfile.avatar || '👤', room: online.roomCode,
+                                count: room.count, at: Date.now(), expiresAt: Date.now() + INVITE_TTL });
+                ref.onDisconnect().remove();
+                setTimeout(() => ref.remove(), INVITE_TTL);
+                S.invited[f] = Date.now() + INVITE_TTL;
+                notify('Invite sent to ' + (u.name || 'friend')); render();
+            }
+            function receiveInvite(from, inv) {
+                if (!inv) return;
+                if (S.blocks[from]) { db.ref('invites/' + me() + '/' + from).remove(); return; }
+                if (!S.friends[from]) {
+                    db.ref('friends/' + me() + '/' + from).once('value').then(s => {
+                        if (!s.val()) db.ref('invites/' + me() + '/' + from).remove(); else showToast(from, inv);
+                    });
+                    return;
+                }
+                showToast(from, inv);
+            }
+            function showToast(from, inv) {
+                if (Date.now() > (inv.expiresAt || 0)) { db.ref('invites/' + me() + '/' + from).remove(); return; }
+                dropToast(from, true);
+                const el = document.createElement('div');
+                el.className = 'inv-toast';
+                el.innerHTML = `
+                    <div class="flex items-center gap-2.5">
+                        <div class="fr-av">${esc(inv.fromAvatar || '👤')}</div>
+                        <div class="flex-1 min-w-0">
+                            <div class="text-xs font-black text-amber-200 truncate">${esc(inv.fromName || 'A friend')} invited you!</div>
+                            <div class="text-[10px] text-slate-300">${esc(inv.count || 4)}-player Ludo · Room ${esc(inv.room)} · <span class="inv-left"></span></div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 mt-2">
+                        <button class="fr-btn g inv-accept py-2">Accept</button>
+                        <button class="fr-btn r inv-decline py-2">Decline</button>
+                    </div>`;
+                $('invite-stack').appendChild(el);
+                const left = el.querySelector('.inv-left');
+                const tick = () => {
+                    const s = Math.max(0, Math.ceil((inv.expiresAt - Date.now()) / 1000));
+                    left.textContent = s + 's left';
+                    if (s <= 0) { dropToast(from); db.ref('invites/' + me() + '/' + from).remove(); notify('Invite from ' + (inv.fromName || 'friend') + ' expired'); }
+                };
+                tick();
+                const timer = setInterval(tick, 1000);
+                S.toasts[from] = { el, timer };
+                el.querySelector('.inv-accept').onclick = () => acceptInvite(from, inv);
+                el.querySelector('.inv-decline').onclick = () => { db.ref('invites/' + me() + '/' + from).remove(); dropToast(from); };
+                try { SoundFX.homeEnter(); } catch (e) {}
+                if (window.__Push) window.__Push.notifyInvite(from, inv);
+            }
+            function dropToast(from) {
+                const t = S.toasts[from]; if (!t) return;
+                clearInterval(t.timer); t.el.remove(); delete S.toasts[from];
+            }
+            async function checkRoomJoinable(code) {
+                const room = (await db.ref('rooms/' + code).once('value')).val();
+                if (!room) return { ok: false, msg: 'That room no longer exists' };
+                const seats = room.seats || {};
+                if (!seats[online.token] && room.started) return { ok: false, msg: 'That match has already started' };
+                if (!seats[online.token] && Object.keys(seats).length >= room.count) return { ok: false, msg: 'That room is full' };
+                return { ok: true };
+            }
+            async function acceptInvite(from, inv) {
+                dropToast(from);
+                await db.ref('invites/' + me() + '/' + from).remove();
+                if (Date.now() > (inv.expiresAt || 0)) return notify('That invite has expired');
+                await joinByCode(inv.room);
+            }
+            async function joinByCode(code) {
+                code = String(code || '').toUpperCase();
+                if (!/^[A-Z0-9]{4,6}$/.test(code)) return notify('Invalid room link');
+                if (online.mode && online.roomCode === code) { closeModal(); return notify('You are already in this room'); }
+                if (online.mode && $('setup-modal').classList.contains('hidden') && state.phase !== 'GAMEOVER') return notify('Finish or exit your current match first');
+                const chk = await checkRoomJoinable(code);
+                if (!chk.ok) return notify(chk.msg);
+                if (online.mode) resetOnline();
+                closeModal();
+                $('setup-modal').classList.remove('hidden');
+                showHomeView('online');
+                $('room-code-input').value = code;
+                joinRoom();
+            }
+
+            /* ---------- UI ---------- */
+            function openModal(tab) {
+                if (tab) S.tab = tab;
+                const m = $('friends-modal'); m.classList.remove('hidden'); m.classList.add('flex');
+                if (!S.ready) notify('Connecting to friends service...');
+                render();
+            }
+            function closeModal() { const m = $('friends-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+            function avatarHtml(u, dotColor) {
+                return `<div class="fr-av">${esc((u && u.avatar) || '👤')}${dotColor ? `<span class="fr-status" style="background:${dotColor}"></span>` : ''}</div>`;
+            }
+            function updateBadges() {
+                const n = Object.keys(S.incoming).length;
+                ['fr-req-badge', 'fr-home-badge'].forEach(id => { const e = $(id); if (!e) return; e.textContent = n; e.classList.toggle('hidden', n === 0); });
+            }
+            function render() {
+                updateBadges();
+                const modal = $('friends-modal');
+                if (!modal || modal.classList.contains('hidden')) return;
+                document.querySelectorAll('.fr-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === S.tab));
+                const body = $('fr-body'); let html = '';
+                const inRoom = online.mode && online.roomCode;
+                $('fr-sub').textContent = inRoom ? ('Room ' + online.roomCode + ' — tap Invite on an online friend') : 'Tap Invite to open a room with a friend';
+
+                if (S.tab === 'friends') {
+                    const list = Object.keys(S.friends).map(f => ({ fid: f, u: S.users[f] })).sort((a, b) => {
+                        const pa = presence(a.u).rank, pb = presence(b.u).rank;
+                        return pa - pb || String((a.u && a.u.name) || '').localeCompare((b.u && b.u.name) || '');
+                    });
+                    if (!list.length) html = '<div class="fr-empty">No friends yet.<br>Use the Add tab to find players by name or ID.</div>';
+                    const online_n = list.filter(x => x.u && x.u.online).length;
+                    if (list.length) html += `<div class="fr-sec">${online_n} online · ${list.length} total</div>`;
+                    list.forEach(({ fid, u }) => {
+                        const p = presence(u); const canInvite = u && u.online && u.status !== 'match';
+                        const invited = S.invited[fid] && S.invited[fid] > Date.now();
+                        html += `<div class="fr-row">${avatarHtml(u, p.dot)}
+                            <div class="flex-1 min-w-0"><div class="text-xs font-bold text-white truncate">${esc((u && u.name) || 'Player')}</div>
+                            <div class="text-[10px] text-slate-400 truncate">${esc(p.text)} · #${esc(fid)}</div></div>
+                            <div class="flex flex-col gap-1 items-end">
+                                <button class="fr-btn b" data-act="invite" data-f="${esc(fid)}" ${canInvite ? '' : 'disabled'}>${invited ? 'Invited ✓' : (u && u.status === 'match' ? 'In match' : 'Invite')}</button>
+                                <div class="flex gap-1"><button class="fr-btn s" data-act="unfriend" data-f="${esc(fid)}">Remove</button><button class="fr-btn r" data-act="block" data-f="${esc(fid)}">Block</button></div>
+                            </div></div>`;
+                    });
+                } else if (S.tab === 'requests') {
+                    const inc = Object.entries(S.incoming), out = Object.entries(S.outgoing);
+                    html += `<div class="fr-sec">Incoming (${inc.length})</div>`;
+                    if (!inc.length) html += '<div class="fr-empty">No incoming requests</div>';
+                    inc.forEach(([f, r]) => {
+                        html += `<div class="fr-row">${avatarHtml(r)}<div class="flex-1 min-w-0"><div class="text-xs font-bold text-white truncate">${esc(r.name || 'Player')}</div><div class="text-[10px] text-slate-400">#${esc(f)} · ${esc(timeAgo(r.at))}</div></div>
+                            <div class="flex flex-col gap-1"><div class="flex gap-1"><button class="fr-btn g" data-act="accept" data-f="${esc(f)}">Accept</button><button class="fr-btn s" data-act="decline" data-f="${esc(f)}">Decline</button></div>
+                            <button class="fr-btn r" data-act="block" data-f="${esc(f)}" data-n="${esc(r.name || '')}">Block</button></div></div>`;
+                    });
+                    html += `<div class="fr-sec">Sent (${out.length})</div>`;
+                    if (!out.length) html += '<div class="fr-empty">No pending sent requests</div>';
+                    out.forEach(([f, r]) => {
+                        html += `<div class="fr-row">${avatarHtml(r)}<div class="flex-1 min-w-0"><div class="text-xs font-bold text-white truncate">${esc(r.name || 'Player')}</div><div class="text-[10px] text-slate-400">Pending · #${esc(f)}</div></div>
+                            <button class="fr-btn s" data-act="cancel" data-f="${esc(f)}">Cancel</button></div>`;
+                    });
+                } else if (S.tab === 'add') {
+                    html += `<div class="p-3 rounded-2xl bg-slate-950/70 border border-slate-700 space-y-2">
+                        <div class="text-[10px] font-bold text-amber-300 uppercase">Your Player ID</div>
+                        <div class="flex items-center gap-2"><div class="flex-1 px-3 py-2 rounded-xl bg-slate-800 border border-amber-400/50 text-sm font-black tracking-widest text-amber-200">#${esc(me() || '...')}</div>
+                        <button class="fr-btn b py-2" data-act="copyid">Copy ID</button><button class="fr-btn s py-2" data-act="copyaddlink">Link</button></div></div>
+                        <div class="flex gap-2"><input id="fr-search-input" type="text" maxlength="20" placeholder="Search name or ID" autocomplete="off" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs text-white font-bold focus:outline-none focus:border-amber-400" value="${esc(S.q || '')}">
+                        <button class="fr-btn g py-2 px-4" data-act="search">Search</button></div>`;
+                    if (S.msg) html += `<div class="fr-empty">${esc(S.msg)}</div>`;
+                    S.results.forEach(r => {
+                        let btn;
+                        if (S.friends[r.fid]) btn = '<button class="fr-btn s" disabled>Friends ✓</button>';
+                        else if (S.outgoing[r.fid]) btn = '<button class="fr-btn s" disabled>Pending</button>';
+                        else if (S.incoming[r.fid]) btn = `<button class="fr-btn g" data-act="accept" data-f="${esc(r.fid)}">Accept</button>`;
+                        else btn = `<button class="fr-btn g" data-act="add" data-f="${esc(r.fid)}">Add Friend</button>`;
+                        const p = presence(r);
+                        html += `<div class="fr-row">${avatarHtml(r, p.dot)}<div class="flex-1 min-w-0"><div class="text-xs font-bold text-white truncate">${esc(r.name || 'Player')}</div><div class="text-[10px] text-slate-400">#${esc(r.fid)} · ${esc(p.text)}</div></div>${btn}</div>`;
+                    });
+                } else {
+                    const bl = Object.entries(S.blocks);
+                    if (!bl.length) html = '<div class="fr-empty">You have not blocked anyone</div>';
+                    bl.forEach(([f, b]) => {
+                        html += `<div class="fr-row"><div class="fr-av">🚫</div><div class="flex-1 min-w-0"><div class="text-xs font-bold text-white truncate">${esc(b.name || 'Player')}</div><div class="text-[10px] text-slate-400">#${esc(f)}</div></div>
+                            <button class="fr-btn s" data-act="unblock" data-f="${esc(f)}">Unblock</button></div>`;
+                    });
+                }
+                const keepFocus = document.activeElement && document.activeElement.id === 'fr-search-input';
+                body.innerHTML = html;
+                const inp = $('fr-search-input');
+                if (inp) {
+                    inp.oninput = () => { S.q = inp.value; };
+                    inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); S.q = inp.value; search(S.q); } };
+                    if (keepFocus) inp.focus();
+                }
+            }
+
+            function bindUI() {
+                $('btn-open-friends').addEventListener('click', () => openModal('friends'));
+                $('friends-close-btn').addEventListener('click', closeModal);
+                $('fr-tabs').addEventListener('click', (e) => { const b = e.target.closest('.fr-tab'); if (b) { S.tab = b.dataset.tab; render(); } });
+                $('fr-body').addEventListener('click', (e) => {
+                    const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+                    const f = b.dataset.f, a = b.dataset.act;
+                    if (!S.ready && a !== 'copyid') return notify('Not connected yet');
+                    if (a === 'invite') inviteFriend(f);
+                    else if (a === 'unfriend') unfriend(f);
+                    else if (a === 'block') blockUser(f, b.dataset.n);
+                    else if (a === 'accept') acceptRequest(f);
+                    else if (a === 'decline') declineRequest(f);
+                    else if (a === 'cancel') cancelRequest(f);
+                    else if (a === 'add') sendRequest(f);
+                    else if (a === 'unblock') unblockUser(f);
+                    else if (a === 'search') { const i = $('fr-search-input'); S.q = i ? i.value : ''; search(S.q); }
+                    else if (a === 'copyid') copyText(me(), 'Player ID copied');
+                    else if (a === 'copyaddlink') copyText(baseUrl() + '?add=' + me(), 'Friend link copied');
+                });
+                $('lobby-invite-btn').addEventListener('click', () => openModal('friends'));
+                $('lobby-link-btn').addEventListener('click', () => {
+                    if (!online.roomCode) return notify('Create or join a room first');
+                    copyText(baseUrl() + '?room=' + online.roomCode, 'Room link copied');
+                });
+                $('btn-open-friends').disabled = false;
+            }
+
+            async function handleDeepLink() {
+                let params; try { params = new URLSearchParams(location.search); } catch (e) { return; }
+                const room = params.get('room'), add = params.get('add');
+                if (!room && !add) return;
+                try { history.replaceState(null, '', baseUrl()); } catch (e) {}
+                if (room) await joinByCode(room);
+                else if (add) {
+                    const target = add.toUpperCase();
+                    S.tab = 'add'; S.q = target; openModal('add'); await search(target);
+                }
+            }
+
+            async function init() {
+                bindUI();
+                if (!initFirebase() || !db) return;
+                try {
+                    await ensureIdentity();
+                    S.ready = true;
+                    syncProfile();
+                    startPresence();
+                    attachListeners();
+                    render();
+                    handleDeepLink();
+                } catch (e) { console.error('Social init failed', e); }
+            }
+            return { init, syncProfile, openModal, joinByCode, notify };
+        })();
+        window.__Social = Social;
+
+
+        /* =====================================================================
+           12. PUSH NOTIFICATIONS — friend match invites (FCM + Service Worker)
+           Setup: paste your Web Push (VAPID) public key below, host
+           firebase-messaging-sw.js at the site root, deploy functions/index.js.
+           Without a VAPID key the app still shows system notifications while the
+           tab is open in the background.
+           ===================================================================== */
+        const Push = (() => {
+            const VAPID_KEY = '';
+            const LS_KEY = 'ludoPushOn';
+            const $ = (id) => document.getElementById(id);
+            let reg = null, token = null, messaging = null;
+
+            const basicSupport = () => ('Notification' in window) && ('serviceWorker' in navigator) && window.isSecureContext;
+            const isOn = () => { try { return localStorage.getItem(LS_KEY) === '1'; } catch (e) { return false; } };
+            const setOn = (v) => { try { localStorage.setItem(LS_KEY, v ? '1' : '0'); } catch (e) {} };
+            const tokenKey = (t) => t.slice(-28).replace(/[.#$\[\]\/]/g, '_');
+
+            async function getReg() {
+                if (reg) return reg;
+                reg = await navigator.serviceWorker.register('firebase-messaging-sw.js');
+                await navigator.serviceWorker.ready;
+                return reg;
+            }
+            function ui() {
+                const btn = $('push-toggle-btn'), desc = $('push-desc'); if (!btn) return;
+                btn.disabled = false;
+                if (!basicSupport()) { btn.disabled = true; btn.textContent = 'N/A'; btn.className = 'fr-btn s py-2 px-3'; desc.textContent = 'Not supported here (needs HTTPS and a modern browser)'; return; }
+                if (Notification.permission === 'denied') { btn.disabled = true; btn.textContent = 'Blocked'; btn.className = 'fr-btn r py-2 px-3'; desc.textContent = 'Allow notifications for this site in browser settings'; return; }
+                if (isOn() && Notification.permission === 'granted') {
+                    btn.textContent = 'Turn off'; btn.className = 'fr-btn s py-2 px-3';
+                    desc.textContent = VAPID_KEY ? 'On — you will be alerted even when the app is closed' : 'On — alerts while the app is open in the background';
+                } else {
+                    btn.textContent = 'Enable'; btn.className = 'fr-btn g py-2 px-3'; desc.textContent = 'Get alerted when friends invite you';
+                }
+            }
+            async function registerToken() {
+                if (!VAPID_KEY || !db || !playerProfile.fid) return;
+                try {
+                    if (firebase.messaging.isSupported && !(await firebase.messaging.isSupported())) return;
+                    messaging = messaging || firebase.messaging();
+                    const r = await getReg();
+                    token = await messaging.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: r });
+                    if (token) await db.ref('fcmTokens/' + playerProfile.fid + '/' + tokenKey(token))
+                        .set({ token, at: firebase.database.ServerValue.TIMESTAMP, ua: navigator.userAgent.slice(0, 80) });
+                } catch (e) { console.warn('FCM token failed', e); }
+            }
+            async function enable() {
+                if (!basicSupport()) return;
+                const perm = await Notification.requestPermission();
+                if (perm !== 'granted') { ui(); return; }
+                setOn(true);
+                try { await getReg(); } catch (e) { Social.notify('Could not start notification service'); }
+                await registerToken();
+                ui();
+                Social.notify('Invite notifications enabled');
+            }
+            async function disable() {
+                setOn(false);
+                try {
+                    if (messaging && token) {
+                        await db.ref('fcmTokens/' + playerProfile.fid + '/' + tokenKey(token)).remove();
+                        await messaging.deleteToken();
+                    }
+                } catch (e) {}
+                token = null; ui();
+                Social.notify('Invite notifications turned off');
+            }
+            function notifyInvite(from, inv) {
+                if (!isOn() || !basicSupport() || Notification.permission !== 'granted' || !document.hidden) return;
+                const opts = {
+                    body: 'Join room ' + inv.room + ' · ' + (inv.count || 4) + '-player Ludo',
+                    tag: 'invite-' + from, renotify: true, requireInteraction: true,
+                    data: { room: inv.room, from }
+                };
+                getReg().then(r => r.showNotification((inv.fromName || 'A friend') + ' invited you to play Ludo', opts))
+                        .catch(() => { try { new Notification((inv.fromName || 'A friend') + ' invited you to play Ludo', opts); } catch (e) {} });
+            }
+            function resume() {
+                ui();
+                if (isOn() && basicSupport() && Notification.permission === 'granted') { getReg().catch(() => {}); registerToken(); }
+                if (basicSupport()) {
+                    navigator.serviceWorker.addEventListener('message', (e) => {
+                        const d = e.data || {};
+                        if (d.type === 'JOIN_ROOM' && d.room) Social.joinByCode(d.room);
+                    });
+                }
+                if (messaging) messaging.onMessage(() => {});
+            }
+            $('push-toggle-btn').addEventListener('click', () => { if (isOn() && Notification.permission === 'granted') disable(); else enable(); });
+            return { resume, notifyInvite, ui };
+        })();
+        window.__Push = Push;
+
         // Initial render
         loadSavedProfile();
+        Social.init().then(() => Push.resume());
+        Push.ui();
         buildBoardGrid();
         renderSetupConfig();
         updateDiceControlUI();
