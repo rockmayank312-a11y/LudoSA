@@ -8,7 +8,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Cinzel+Decorative:wght@700;900&family=Marcellus&family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
             --red: #e63946;
@@ -344,6 +344,45 @@
         .animate-royal-float {
             animation: floatSlow 3.5s ease-in-out infinite;
         }
+        /* Royal Classic Carved Wood & Gold Theme */
+        .royal-wood-frame {
+            background: radial-gradient(ellipse at 50% 20%, #381a0e 0%, #230f07 45%, #120602 100%);
+            box-shadow: 0 30px 80px rgba(0,0,0,0.95), inset 0 0 0 3px #d97706, inset 0 0 0 7px #451a03, 0 0 40px rgba(217, 119, 6, 0.3);
+            border: 2px solid #fbbf24;
+            font-family: 'Marcellus', 'Cinzel', serif;
+        }
+        .royal-gold-title {
+            font-family: 'Cinzel Decorative', 'Cinzel', serif;
+            background: linear-gradient(180deg, #fffbeb 0%, #fde68a 25%, #f59e0b 60%, #b45309 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.85));
+        }
+        .royal-embossed-gold {
+            font-family: 'Cinzel', serif;
+            background: linear-gradient(180deg, #ffffff 0%, #fef08a 35%, #f59e0b 70%, #92400e 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.9);
+        }
+        .royal-plate-btn {
+            background: linear-gradient(180deg, #5c2c16 0%, #381a0e 45%, #1f0c05 100%);
+            border: 2px solid #f59e0b;
+            box-shadow: inset 0 1px 1px rgba(255,255,255,0.4), inset 0 -2px 4px rgba(0,0,0,0.8), 0 6px 16px rgba(0,0,0,0.7);
+        }
+        .royal-plate-btn:active {
+            transform: translateY(1px) scale(0.98);
+        }
+        .royal-sub-btn {
+            background: linear-gradient(180deg, #451a03 0%, #291004 100%);
+            border: 1.5px solid #d97706;
+            box-shadow: inset 0 1px 2px rgba(254, 240, 138, 0.3), 0 4px 10px rgba(0,0,0,0.6);
+        }
+        .gold-border-filigree {
+            border-top: 2px solid #b45309;
+            border-bottom: 2px solid #b45309;
+            box-shadow: inset 0 1px 0 #fde68a, inset 0 -1px 0 #fde68a;
+        }
     </style>
 </head>
 <body class="text-white flex flex-col items-center justify-between p-2 sm:p-4">
@@ -566,123 +605,116 @@
     </div>
     </main>
 
-    <!-- Home Screen & Mode Hub Modal -->
-    <div id="setup-modal" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-        <div class="w-full max-w-md royal-gold-frame rounded-[28px] p-5 sm:p-6 shadow-2xl relative my-auto border border-amber-500/40 text-white">
+    <!-- Mobile-First Royal Classic Homepage -->
+    <div id="setup-modal" class="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <div class="w-full max-w-[420px] royal-wood-frame rounded-[32px] p-4 sm:p-5 relative my-auto text-white overflow-hidden">
 
-            <!-- 4 Classical Royal Corner Gemstones -->
-            <div class="absolute -top-1.5 -left-1.5 w-4 h-4 rounded-full bg-red-500 border border-yellow-200 shadow-md"></div>
-            <div class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-amber-400 border border-yellow-200 shadow-md"></div>
-            <div class="absolute -bottom-1.5 -left-1.5 w-4 h-4 rounded-full bg-emerald-500 border border-yellow-200 shadow-md"></div>
-            <div class="absolute -bottom-1.5 -right-1.5 w-4 h-4 rounded-full bg-blue-500 border border-yellow-200 shadow-md"></div>
+            <!-- VIEW 1: ROYAL CLASSIC HOMEPAGE -->
+            <div id="home-view-main" class="space-y-3.5">
 
-            <!-- VIEW 1: HOME PAGE MAIN MENU -->
-            <div id="home-view-main" class="space-y-4">
+                <!-- 1. Header: Crown & Royal LUDO SA Typography -->
+                <div class="text-center pt-1">
+                    <div class="flex items-center justify-center gap-2 mb-0.5">
+                        <span class="text-xl sm:text-2xl filter drop-shadow">👑</span>
+                        <h1 class="text-2xl sm:text-3xl font-black royal-gold-title tracking-widest uppercase">LUDO SA</h1>
+                    </div>
+                    <!-- Ornate Wood Carving Divider -->
+                    <div class="flex items-center justify-center gap-1.5 opacity-80 my-1">
+                        <div class="w-12 h-[1px] bg-gradient-to-r from-transparent to-amber-500"></div>
+                        <span class="text-[10px] text-amber-400">❖ ⚜ ❖</span>
+                        <div class="w-12 h-[1px] bg-gradient-to-l from-transparent to-amber-500"></div>
+                    </div>
+                </div>
 
-                <!-- Classic Royal Crest Header -->
-                <div class="text-center relative">
-                    <div class="inline-flex items-center justify-center relative mb-1.5">
-                        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl royal-dice-shimmer flex items-center justify-center text-3xl sm:text-4xl shadow-xl animate-royal-float border-2 border-yellow-200">
+                <!-- 2. Royal Carved Cartouche: Player Profile Pill -->
+                <div id="btn-open-auth" class="max-w-[240px] mx-auto py-1 px-3 rounded-full bg-gradient-to-r from-amber-950 via-[#2d140a] to-amber-950 border border-amber-500/60 shadow-lg flex items-center justify-center gap-2.5 cursor-pointer active:scale-95 transition">
+                    <div id="home-user-badge" class="w-7 h-7 rounded-full bg-amber-500 border border-yellow-200 flex items-center justify-center text-sm shadow overflow-hidden flex-shrink-0">
+                        👤
+                    </div>
+                    <span id="home-user-name" class="font-bold text-xs text-amber-200 truncate max-w-[140px]">Player</span>
+                </div>
+
+                <!-- 3. Imperial Crown & PLAY NOW Bronze Carved Button -->
+                <div class="text-center py-2 relative">
+                    <!-- Majestic 3D Crown & Board Vignette -->
+                    <div class="flex items-center justify-center relative mb-2">
+                        <div class="text-5xl sm:text-6xl filter drop-shadow-2xl">
                             👑
                         </div>
-                        <div class="absolute -bottom-2 -right-2 w-7 h-7 rounded-lg bg-slate-900 border border-amber-400 flex items-center justify-center text-sm shadow">
-                            🎲
-                        </div>
                     </div>
 
-                    <h1 class="text-2xl sm:text-3xl font-black text-amber-300 tracking-wider uppercase drop-shadow-md">LudoSA</h1>
-
-                    <!-- Traditional Ribbon -->
-                    <div class="classic-ribbon py-0.5 px-4 my-1 max-w-[240px] mx-auto rounded-full">
-                        <p class="text-[10px] font-extrabold text-amber-200 tracking-widest uppercase">ROYAL CLASSIC EDITION</p>
-                    </div>
-                    <p class="text-[11px] text-slate-300 font-medium">Ancient Pachisi Spirit • Modern Multiplayer</p>
-                </div>
-
-                <!-- Modern Glassmorphism Player Card -->
-                <div id="home-profile-banner" class="flex items-center justify-between p-3 rounded-2xl bg-slate-900/80 border border-amber-500/30 shadow-lg backdrop-blur-sm">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <div id="home-user-badge" class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 via-orange-500 to-amber-600 border-2 border-yellow-300 flex items-center justify-center text-2xl shadow-md flex-shrink-0">
-                            👤
-                        </div>
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-1.5">
-                                <span id="home-user-name" class="font-extrabold text-sm text-white truncate">Player</span>
-                                <span id="home-user-tag" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-[9px] font-black text-amber-300 uppercase tracking-wider flex-shrink-0">Guest</span>
-                            </div>
-                            <p id="home-user-id" class="text-[10px] text-slate-400 truncate">ID: Guest-1024</p>
-                        </div>
-                    </div>
-                    <button id="btn-open-auth" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 text-slate-950 font-black text-xs shadow-md active:scale-95 transition flex-shrink-0 ml-2">
-                        Account
+                    <!-- PLAY NOW Sculpted Plate -->
+                    <button id="btn-play-now-main" class="px-8 py-2.5 rounded-2xl royal-plate-btn text-base sm:text-lg font-black royal-embossed-gold tracking-widest uppercase cursor-pointer transition">
+                        PLAY NOW
                     </button>
                 </div>
 
-                <!-- 3 Distinct Game Mode Cards -->
-                <div class="space-y-2.5 pt-1">
+                <!-- Ornate Gold Filigree Mandala Divider -->
+                <div class="flex items-center justify-center gap-2 opacity-70 py-0.5">
+                    <div class="flex-grow h-[1px] bg-gradient-to-r from-transparent via-amber-500 to-transparent"></div>
+                    <span class="text-xs text-amber-400">⚜ ⚜ ⚜</span>
+                    <div class="flex-grow h-[1px] bg-gradient-to-r from-transparent via-amber-500 to-transparent"></div>
+                </div>
 
-                    <!-- MODE 1: Online Multiplayer (Royal Blue Card) -->
-                    <button id="btn-mode-online" class="w-full p-3.5 rounded-2xl bg-gradient-to-r from-blue-950/90 via-blue-900/80 to-indigo-950/90 hover:from-blue-900 hover:to-indigo-900 border-2 border-blue-400/60 shadow-xl text-left flex items-center justify-between group transition transform active:scale-[0.98]">
-                        <div class="flex items-center gap-3.5">
-                            <div class="w-12 h-12 rounded-2xl bg-blue-600/30 border-2 border-blue-400/50 flex items-center justify-center text-2xl shadow-inner group-hover:scale-105 transition flex-shrink-0">
-                                🌐
+                <!-- 4. Three Core Game Launch Mode Banners (Matching Image Reference) -->
+                <div class="space-y-2.5">
+
+                    <!-- BANNER 1: MULTIPLAYER ONLINE (Sapphire Blue Panel) -->
+                    <div id="btn-mode-online" class="rounded-2xl bg-gradient-to-r from-[#0d2247] via-[#102e61] to-[#081730] border-2 border-[#2563eb]/80 shadow-xl p-3 flex items-center justify-between cursor-pointer active:scale-[0.98] transition group relative overflow-hidden">
+                        <div class="flex items-center gap-3">
+                            <!-- Royal Courtiers & Globe Graphic -->
+                            <div class="w-14 h-14 rounded-2xl bg-blue-950/80 border border-amber-400/40 flex items-center justify-center text-3xl shadow-inner flex-shrink-0">
+                                🌍
                             </div>
                             <div>
-                                <div class="flex items-center gap-2">
-                                    <span class="text-sm font-extrabold text-white tracking-wide">Multiplayer Online</span>
-                                    <span class="px-2 py-0.5 rounded-full bg-blue-500/25 text-[9px] font-black text-blue-300 border border-blue-400/50">LIVE ROOMS</span>
-                                </div>
-                                <p class="text-[11px] text-blue-200/80 font-medium mt-0.5">Play live with friends worldwide via Room Code</p>
+                                <h3 class="text-xs sm:text-sm font-black text-amber-200 tracking-wider uppercase drop-shadow">MULTIPLAYER ONLINE</h3>
+                                <p class="text-[10px] text-blue-100/80 leading-tight mt-0.5">Battle players worldwide in real-time.<br>Join ranked matches.</p>
                             </div>
                         </div>
-                        <div class="w-8 h-8 rounded-xl bg-blue-800/40 flex items-center justify-center text-blue-300 group-hover:translate-x-1 transition flex-shrink-0">
-                            ➔
+                        <!-- Sculpted Ornate Launch Badge -->
+                        <div class="px-3 py-1.5 rounded-xl royal-sub-btn flex items-center justify-center text-amber-300 shadow flex-shrink-0">
+                            <span class="text-base group-hover:scale-110 transition">🌐</span>
                         </div>
-                    </button>
+                    </div>
 
-                    <!-- MODE 2: AI Bot Mode (Mystic Purple Card) -->
-                    <button id="btn-mode-ai" class="w-full p-3.5 rounded-2xl bg-gradient-to-r from-purple-950/90 via-purple-900/80 to-slate-950/90 hover:from-purple-900 hover:to-slate-900 border-2 border-purple-400/60 shadow-xl text-left flex items-center justify-between group transition transform active:scale-[0.98]">
-                        <div class="flex items-center gap-3.5">
-                            <div class="w-12 h-12 rounded-2xl bg-purple-600/30 border-2 border-purple-400/50 flex items-center justify-center text-2xl shadow-inner group-hover:scale-105 transition flex-shrink-0">
+                    <!-- BANNER 2: AI BOT MODE (Ruby Red Panel) -->
+                    <div id="btn-mode-ai" class="rounded-2xl bg-gradient-to-r from-[#4a0d0d] via-[#661212] to-[#300808] border-2 border-[#dc2626]/80 shadow-xl p-3 flex items-center justify-between cursor-pointer active:scale-[0.98] transition group relative overflow-hidden">
+                        <div class="flex items-center gap-3">
+                            <!-- Imperial Robot King Graphic -->
+                            <div class="w-14 h-14 rounded-2xl bg-red-950/80 border border-amber-400/40 flex items-center justify-center text-3xl shadow-inner flex-shrink-0">
                                 🤖
                             </div>
                             <div>
-                                <div class="flex items-center gap-2">
-                                    <span class="text-sm font-extrabold text-white tracking-wide">AI Bot Mode</span>
-                                    <span class="px-2 py-0.5 rounded-full bg-purple-500/25 text-[9px] font-black text-purple-300 border border-purple-400/50">SOLO OFFLINE</span>
-                                </div>
-                                <p class="text-[11px] text-purple-200/80 font-medium mt-0.5">Sharpen your strategy offline against smart bots</p>
+                                <h3 class="text-xs sm:text-sm font-black text-amber-200 tracking-wider uppercase drop-shadow">AI BOT MODE</h3>
+                                <p class="text-[10px] text-red-100/80 leading-tight mt-0.5">Practice offline against smart AI<br>opponents. Sharpen your skills!</p>
                             </div>
                         </div>
-                        <div class="w-8 h-8 rounded-xl bg-purple-800/40 flex items-center justify-center text-purple-300 group-hover:translate-x-1 transition flex-shrink-0">
-                            ➔
+                        <!-- Sculpted Ornate Launch Badge -->
+                        <div class="px-3 py-1.5 rounded-xl royal-sub-btn flex items-center justify-center text-amber-300 shadow flex-shrink-0">
+                            <span class="text-base group-hover:scale-110 transition">👑</span>
                         </div>
-                    </button>
+                    </div>
 
-                    <!-- MODE 3: Friends & Family (Emerald Heritage Card) -->
-                    <button id="btn-mode-family" class="w-full p-3.5 rounded-2xl bg-gradient-to-r from-emerald-950/90 via-emerald-900/80 to-teal-950/90 hover:from-emerald-900 hover:to-teal-900 border-2 border-emerald-400/60 shadow-xl text-left flex items-center justify-between group transition transform active:scale-[0.98]">
-                        <div class="flex items-center gap-3.5">
-                            <div class="w-12 h-12 rounded-2xl bg-emerald-600/30 border-2 border-emerald-400/50 flex items-center justify-center text-2xl shadow-inner group-hover:scale-105 transition flex-shrink-0">
-                                👥
+                    <!-- BANNER 3: FRIENDS & FAMILY (Emerald Green Panel) -->
+                    <div id="btn-mode-family" class="rounded-2xl bg-gradient-to-r from-[#0d3b20] via-[#12522c] to-[#072112] border-2 border-[#16a34a]/80 shadow-xl p-3 flex items-center justify-between cursor-pointer active:scale-[0.98] transition group relative overflow-hidden">
+                        <div class="flex items-center gap-3">
+                            <!-- Multi-Generational Family Graphic -->
+                            <div class="w-14 h-14 rounded-2xl bg-emerald-950/80 border border-amber-400/40 flex items-center justify-center text-3xl shadow-inner flex-shrink-0">
+                                👨‍👩‍👧‍👦
                             </div>
                             <div>
-                                <div class="flex items-center gap-2">
-                                    <span class="text-sm font-extrabold text-white tracking-wide">Friends &amp; Family</span>
-                                    <span class="px-2 py-0.5 rounded-full bg-emerald-500/25 text-[9px] font-black text-emerald-300 border border-emerald-400/50">PASS &amp; PLAY</span>
-                                </div>
-                                <p class="text-[11px] text-emerald-200/80 font-medium mt-0.5">Pass one phone around the table for classic fun</p>
+                                <h3 class="text-xs sm:text-sm font-black text-amber-200 tracking-wider uppercase drop-shadow">FRIENDS &amp; FAMILY</h3>
+                                <p class="text-[10px] text-emerald-100/80 leading-tight mt-0.5">Create private rooms and play with<br>loved ones!</p>
                             </div>
                         </div>
-                        <div class="w-8 h-8 rounded-xl bg-emerald-800/40 flex items-center justify-center text-emerald-300 group-hover:translate-x-1 transition flex-shrink-0">
-                            ➔
+                        <!-- Sculpted Ornate Launch Badge -->
+                        <div class="px-3 py-1.5 rounded-xl royal-sub-btn flex items-center justify-center text-amber-300 shadow flex-shrink-0">
+                            <span class="text-base group-hover:scale-110 transition">👥</span>
                         </div>
-                    </button>
+                    </div>
+
                 </div>
 
-                <!-- Heritage Footer Accent -->
-                <div class="pt-2 text-center">
-                    <p class="text-[10px] text-amber-200/60 font-semibold tracking-wider uppercase">★ 2 TO 4 PLAYERS • FAIR DICE • REAL-TIME SYNC ★</p>
-                </div>
             </div>
 
             <!-- VIEW 2: ONLINE MULTIPLAYER SUB-PANEL -->
@@ -801,6 +833,99 @@
             <div class="flex gap-2">
                 <button id="exit-confirm-btn" class="flex-1 py-2 rounded-lg bg-rose-600 text-sm font-bold">Exit</button>
                 <button id="exit-cancel-btn" class="flex-1 py-2 rounded-lg bg-slate-700 text-sm font-bold">Stay</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Pop-Up Window Modal -->
+    <div id="profile-modal" class="fixed inset-0 z-[85] bg-slate-950/90 backdrop-blur-md hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-sm royal-gold-frame border-2 border-amber-400/80 rounded-3xl p-5 shadow-2xl relative my-auto text-white">
+            <button id="profile-modal-close-btn" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 hover:text-white flex items-center justify-center text-sm font-bold transition">✕</button>
+
+            <!-- Header Title -->
+            <div class="text-center mb-4">
+                <h3 class="text-lg font-black text-amber-300 tracking-wider uppercase drop-shadow">Player Profile</h3>
+                <p class="text-[11px] text-slate-300">View and customize your in-game identity</p>
+            </div>
+
+            <!-- Avatar Upload Section -->
+            <div class="flex flex-col items-center mb-4">
+                <div class="relative group cursor-pointer" id="avatar-upload-trigger" title="Click to upload avatar">
+                    <div id="modal-avatar-preview" class="w-20 h-20 rounded-full bg-gradient-to-br from-amber-500 via-orange-500 to-amber-600 border-4 border-yellow-300 shadow-xl flex items-center justify-center text-4xl overflow-hidden">
+                        👤
+                    </div>
+                    <div class="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-xs font-bold transition backdrop-blur-[1px]">
+                        📷 Change
+                    </div>
+                    <div class="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-amber-500 border-2 border-slate-900 flex items-center justify-center text-[10px] text-slate-950 font-black shadow">
+                        ✎
+                    </div>
+                </div>
+                <input id="avatar-file-input" type="file" accept="image/*" class="hidden">
+                <p class="text-[10px] text-amber-200/80 font-medium mt-1.5">Tap photo to upload avatar</p>
+            </div>
+
+            <!-- Current Login Method Badge -->
+            <div class="p-2.5 rounded-2xl bg-slate-900/80 border border-slate-700/80 flex items-center justify-between mb-3 shadow-inner">
+                <div class="flex items-center gap-2">
+                    <span id="profile-provider-icon" class="text-base">🎮</span>
+                    <div>
+                        <div class="text-[10px] text-slate-400 font-semibold uppercase">Login Method</div>
+                        <div id="profile-provider-label" class="text-xs font-bold text-white">Play as Guest</div>
+                    </div>
+                </div>
+                <button id="profile-switch-auth-btn" class="px-2.5 py-1 rounded-lg bg-blue-600/80 hover:bg-blue-500 border border-blue-400/60 text-[10px] font-bold text-white transition active:scale-95">
+                    Switch / Login
+                </button>
+            </div>
+
+            <!-- Profile Form Fields -->
+            <div class="space-y-2.5">
+                <!-- Display Name Field -->
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 uppercase tracking-wider mb-1">Display Name</label>
+                    <input id="profile-name-input" type="text" maxlength="14" placeholder="Your Name" autocomplete="off" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs text-white font-bold focus:outline-none focus:border-amber-400">
+                </div>
+
+                <!-- Date of Birth Field -->
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 uppercase tracking-wider mb-1">Date of Birth</label>
+                    <input id="profile-dob-input" type="date" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs text-white font-semibold focus:outline-none focus:border-amber-400">
+                </div>
+
+                <!-- Country Selector Field -->
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-300 uppercase tracking-wider mb-1">Country / Region</label>
+                    <select id="profile-country-select" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs text-white font-semibold focus:outline-none focus:border-amber-400">
+                        <option value="IN">🇮🇳 India</option>
+                        <option value="US">🇺🇸 United States</option>
+                        <option value="GB">🇬🇧 United Kingdom</option>
+                        <option value="CA">🇨🇦 Canada</option>
+                        <option value="AU">🇦🇺 Australia</option>
+                        <option value="AE">🇦🇪 United Arab Emirates</option>
+                        <option value="SA">🇸🇦 Saudi Arabia</option>
+                        <option value="PK">🇵🇰 Pakistan</option>
+                        <option value="BD">🇧🇩 Bangladesh</option>
+                        <option value="NP">🇳🇵 Nepal</option>
+                        <option value="LK">🇱🇰 Sri Lanka</option>
+                        <option value="MY">🇲🇾 Malaysia</option>
+                        <option value="SG">🇸🇬 Singapore</option>
+                        <option value="DE">🇩🇪 Germany</option>
+                        <option value="FR">🇫🇷 France</option>
+                        <option value="BR">🇧🇷 Brazil</option>
+                        <option value="RU">🇷🇺 Russia</option>
+                        <option value="JP">🇯🇵 Japan</option>
+                        <option value="OTHER">🌐 Other</option>
+                    </select>
+                </div>
+
+                <!-- Status Feedback -->
+                <div id="profile-status-msg" class="text-[11px] text-center text-amber-300 font-bold hidden pt-1"></div>
+
+                <!-- Save Profile Button -->
+                <button id="profile-save-btn" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg border-b-4 border-amber-800 active:translate-y-0.5 transition mt-2">
+                    Save Profile
+                </button>
             </div>
         </div>
     </div>
@@ -1034,7 +1159,10 @@
             uid: null,
             name: 'Player',
             provider: 'guest', // 'guest' | 'google' | 'facebook' | 'twitter'
-            avatar: '👤'
+            avatar: '👤',
+            avatarUrl: null,
+            dob: '',
+            country: 'IN'
         };
 
         function loadSavedProfile() {
@@ -1073,6 +1201,15 @@
             updateProfileUI();
         }
 
+        function renderAvatarInElement(el, fallbackText) {
+            if (!el) return;
+            if (playerProfile.avatarUrl) {
+                el.innerHTML = `<img src="${playerProfile.avatarUrl}" class="w-full h-full object-cover rounded-full" alt="Avatar">`;
+            } else {
+                el.textContent = fallbackText || playerProfile.avatar || '👤';
+            }
+        }
+
         function updateProfileUI() {
             const hName = document.getElementById('header-user-name');
             const hAvatar = document.getElementById('header-user-avatar');
@@ -1088,12 +1225,35 @@
                 twitter: 'X (Twitter)'
             };
 
+            const providerIcons = {
+                guest: '🎮',
+                google: '🇬',
+                facebook: '🇫',
+                twitter: '𝕏'
+            };
+
             if (hName) hName.textContent = playerProfile.name;
-            if (hAvatar) hAvatar.textContent = playerProfile.avatar;
+            renderAvatarInElement(hAvatar, playerProfile.avatar);
+
             if (mName) mName.textContent = playerProfile.name;
             if (mTag) mTag.textContent = providerLabels[playerProfile.provider] || 'Guest';
             if (mId) mId.textContent = 'ID: ' + (playerProfile.uid ? playerProfile.uid.slice(0, 12) : 'local');
-            if (mBadge) mBadge.textContent = playerProfile.avatar;
+            renderAvatarInElement(mBadge, playerProfile.avatar);
+
+            // Update fields inside Profile Modal
+            const pNameInp = document.getElementById('profile-name-input');
+            const pDobInp = document.getElementById('profile-dob-input');
+            const pCtryInp = document.getElementById('profile-country-select');
+            const pProvLbl = document.getElementById('profile-provider-label');
+            const pProvIcn = document.getElementById('profile-provider-icon');
+            const pPreview = document.getElementById('modal-avatar-preview');
+
+            if (pNameInp) pNameInp.value = playerProfile.name || '';
+            if (pDobInp) pDobInp.value = playerProfile.dob || '';
+            if (pCtryInp && playerProfile.country) pCtryInp.value = playerProfile.country;
+            if (pProvLbl) pProvLbl.textContent = providerLabels[playerProfile.provider] || 'Guest';
+            if (pProvIcn) pProvIcn.textContent = providerIcons[playerProfile.provider] || '🎮';
+            renderAvatarInElement(pPreview, playerProfile.avatar);
 
             const gInput = document.getElementById('guest-name-input');
             if (gInput && playerProfile.provider === 'guest') gInput.value = playerProfile.name;
@@ -1180,9 +1340,86 @@
             }
         }
 
-        document.getElementById('header-auth-btn').addEventListener('click', openAuthModal);
-        document.getElementById('btn-open-auth').addEventListener('click', openAuthModal);
+        function openProfileModal() {
+            updateProfileUI();
+            const pm = document.getElementById('profile-modal');
+            pm.classList.remove('hidden');
+            pm.classList.add('flex');
+            document.getElementById('profile-status-msg').classList.add('hidden');
+        }
+
+        function closeProfileModal() {
+            const pm = document.getElementById('profile-modal');
+            pm.classList.add('hidden');
+            pm.classList.remove('flex');
+        }
+
+        // Open Profile Pop-up from Header and Home Screen button
+        document.getElementById('header-auth-btn').addEventListener('click', openProfileModal);
+        document.getElementById('btn-open-auth').addEventListener('click', openProfileModal);
+        document.getElementById('profile-modal-close-btn').addEventListener('click', closeProfileModal);
+
+        // Switch to Auth Modal from inside Profile Modal
+        document.getElementById('profile-switch-auth-btn').addEventListener('click', () => {
+            closeProfileModal();
+            openAuthModal();
+        });
         document.getElementById('auth-close-btn').addEventListener('click', closeAuthModal);
+
+        // Avatar Image Upload
+        const fileInput = document.getElementById('avatar-file-input');
+        const uploadTrigger = document.getElementById('avatar-upload-trigger');
+        uploadTrigger.addEventListener('click', () => fileInput.click());
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            if (file.size > 2.5 * 1024 * 1024) {
+                const pMsg = document.getElementById('profile-status-msg');
+                pMsg.textContent = 'Image too large (max 2.5MB)';
+                pMsg.className = 'text-[11px] text-center text-rose-400 font-bold pt-1';
+                pMsg.classList.remove('hidden');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                playerProfile.avatarUrl = evt.target.result;
+                saveProfile();
+                updateProfileUI();
+                const pMsg = document.getElementById('profile-status-msg');
+                pMsg.textContent = 'Avatar image updated!';
+                pMsg.className = 'text-[11px] text-center text-emerald-300 font-bold pt-1';
+                pMsg.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // Save Profile Form
+        document.getElementById('profile-save-btn').addEventListener('click', () => {
+            const newName = document.getElementById('profile-name-input').value.trim();
+            const newDob = document.getElementById('profile-dob-input').value;
+            const newCountry = document.getElementById('profile-country-select').value;
+
+            if (newName) playerProfile.name = newName;
+            playerProfile.dob = newDob || '';
+            playerProfile.country = newCountry || 'IN';
+
+            saveProfile();
+
+            // Sync updated profile to active online room
+            if (online.mode && db && online.roomCode) {
+                db.ref('rooms/' + online.roomCode + '/seats/' + online.token).update({
+                    name: playerProfile.name,
+                    avatar: playerProfile.avatar
+                });
+            }
+
+            const pMsg = document.getElementById('profile-status-msg');
+            pMsg.textContent = 'Profile saved successfully!';
+            pMsg.className = 'text-[11px] text-center text-emerald-300 font-bold pt-1';
+            pMsg.classList.remove('hidden');
+            setTimeout(closeProfileModal, 600);
+        });
 
         document.getElementById('login-google-btn').addEventListener('click', () => loginWithOAuth('google'));
         document.getElementById('login-facebook-btn').addEventListener('click', () => loginWithOAuth('facebook'));
@@ -1316,6 +1553,10 @@
                 resetOnline();
                 showHomeView('main');
             });
+        });
+
+        document.getElementById('btn-play-now-main').addEventListener('click', () => {
+            showHomeView('online');
         });
 
         // Mode 1: Online Multiplayer
