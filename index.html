@@ -604,6 +604,16 @@
         @keyframes capPop{0%{transform:scale(.2);opacity:0}30%{transform:scale(1.5);opacity:1}100%{transform:scale(1) translateY(-14px);opacity:0}}
         @keyframes capFly{0%{transform:rotate(var(--a)) translateX(0) scale(1);opacity:1}100%{transform:rotate(var(--a)) translateX(34px) scale(.2);opacity:0}}
         .token.flying-home{transition:top .5s cubic-bezier(.5,0,.3,1),left .5s cubic-bezier(.5,0,.3,1);z-index:45}
+        .stats-logout{padding:10px;border-radius:6px;background:linear-gradient(180deg,#ef4444,#b91c1c);border:2px solid #fca5a5;color:#fff;font-size:16px;font-weight:700;margin-top:4px}
+        .stats-logout[disabled]{opacity:.6}
+
+        .nav-tab{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border-radius:14px;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#d6b98a;background:transparent;border:1.5px solid transparent;transition:all .15s}
+        .nav-tab .nav-ico{font-size:20px;line-height:1.1}
+        .nav-tab.active{background:linear-gradient(180deg,#5c2c16,#2a1208);border-color:#f59e0b;color:#fde68a;box-shadow:inset 0 1px 2px rgba(254,240,138,.3),0 4px 10px rgba(0,0,0,.5)}
+        .nav-tab:active{transform:scale(.95)}
+        .inv-card{border-radius:16px;padding:8px;background:rgba(15,23,42,.85);border:2px solid #334155;text-align:center}
+        .inv-card.equipped{border-color:#f59e0b;box-shadow:0 0 14px rgba(245,158,11,.35)}
+        .inv-prev{position:relative;height:74px;border-radius:10px;overflow:hidden;margin-bottom:6px;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(4,1fr)}
     </style>
 </head>
 <body class="text-white flex flex-col items-center justify-between p-2 sm:p-4">
@@ -625,6 +635,7 @@
                 <span id="header-user-avatar" class="text-sm">👤</span>
                 <span id="header-user-name" class="max-w-[70px] sm:max-w-[90px] truncate">Guest</span>
             </button>
+            <button id="btn-bell-game" class="relative p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-600 text-sm shadow active:scale-95 transition" title="Notifications">🔔<span id="bell-badge-game" class="fr-dot hidden">0</span></button>
             <button id="sound-toggle" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-600 text-amber-300 shadow active:scale-95 transition" title="Toggle Sound">
                 <svg id="sound-on-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/></svg>
                 <svg id="sound-off-icon" class="w-5 h-5 hidden text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"/></svg>
@@ -830,6 +841,18 @@
     <div id="setup-modal" class="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
         <div class="w-full max-w-[420px] royal-wood-frame rounded-[32px] p-4 sm:p-5 relative my-auto text-white overflow-hidden">
 
+            <!-- HOME TOP HEADER: profile + notifications -->
+            <div id="home-top-header" class="flex items-center gap-2 mb-3">
+                <div id="btn-open-auth" class="flex-1 min-w-0 py-1 px-2.5 rounded-full bg-gradient-to-r from-amber-950 via-[#2d140a] to-amber-950 border border-amber-500/60 shadow-lg flex items-center gap-2 cursor-pointer active:scale-95 transition">
+                    <div id="home-user-badge" class="w-8 h-8 rounded-full bg-amber-500 border border-yellow-200 flex items-center justify-center text-sm shadow overflow-hidden flex-shrink-0">👤</div>
+                    <div class="min-w-0">
+                        <div id="home-user-name" class="font-bold text-xs text-amber-200 truncate">Player</div>
+                        <div class="text-[9px] text-amber-100/60 font-semibold leading-none">View statistics</div>
+                    </div>
+                </div>
+                <button id="btn-bell" class="relative w-10 h-10 rounded-full royal-sub-btn flex items-center justify-center text-lg active:scale-95 transition" aria-label="Notifications">🔔<span id="bell-badge" class="fr-dot hidden">0</span></button>
+            </div>
+
             <!-- VIEW 1: ROYAL CLASSIC HOMEPAGE -->
             <div id="home-view-main" class="space-y-3.5">
 
@@ -845,22 +868,6 @@
                         <span class="text-[10px] text-amber-400">❖ ⚜ ❖</span>
                         <div class="w-12 h-[1px] bg-gradient-to-l from-transparent to-amber-500"></div>
                     </div>
-                </div>
-
-                <!-- 2. Royal Carved Cartouche: Player Profile Pill -->
-                <div id="btn-open-auth" class="max-w-[240px] mx-auto py-1 px-3 rounded-full bg-gradient-to-r from-amber-950 via-[#2d140a] to-amber-950 border border-amber-500/60 shadow-lg flex items-center justify-center gap-2.5 cursor-pointer active:scale-95 transition">
-                    <div id="home-user-badge" class="w-7 h-7 rounded-full bg-amber-500 border border-yellow-200 flex items-center justify-center text-sm shadow overflow-hidden flex-shrink-0">
-                        👤
-                    </div>
-                    <span id="home-user-name" class="font-bold text-xs text-amber-200 truncate max-w-[140px]">Player</span>
-                </div>
-
-                <!-- Friends button -->
-                <div class="text-center">
-                    <button id="btn-open-friends" class="relative px-5 py-2 rounded-2xl royal-sub-btn text-xs font-black text-amber-200 tracking-wider uppercase active:scale-95 transition">
-                        👥 Friends
-                        <span id="fr-home-badge" class="fr-dot hidden">0</span>
-                    </button>
                 </div>
 
                 <!-- Ornate Gold Filigree Mandala Divider -->
@@ -929,6 +936,16 @@
 
                 </div>
 
+            </div>
+
+            <!-- VIEW 4: INVENTORY (customized boards) -->
+            <div id="home-view-inventory" class="hidden space-y-3">
+                <div class="text-center">
+                    <span class="text-3xl">🎒</span>
+                    <h3 class="text-lg font-bold text-white mt-1">Inventory</h3>
+                    <p class="text-[11px] text-slate-300">Choose how your Ludo board looks</p>
+                </div>
+                <div id="inventory-grid" class="grid grid-cols-2 gap-2.5 max-h-[46vh] overflow-y-auto pr-0.5"></div>
             </div>
 
             <!-- VIEW 2: ONLINE MULTIPLAYER SUB-PANEL -->
@@ -1029,7 +1046,13 @@
                 </button>
             </div>
 
-        </div>
+            <!-- BOTTOM NAV: Home / Inventory / Social -->
+            <div id="home-bottom-nav" class="grid grid-cols-3 gap-1.5 mt-4 pt-3 border-t border-amber-700/50">
+                <button id="nav-home" class="nav-tab active"><span class="nav-ico">🏠</span><span>Home</span></button>
+                <button id="nav-inventory" class="nav-tab"><span class="nav-ico">🎒</span><span>Inventory</span></button>
+                <button id="btn-open-friends" class="nav-tab relative"><span class="nav-ico">👥</span><span>Social</span><span id="fr-home-badge" class="fr-dot hidden">0</span></button>
+            </div>
+                </div>
     </div>
 
     <div id="master-modal" class="fixed inset-0 z-[60] bg-slate-950/80 hidden items-center justify-center p-4">
@@ -1090,6 +1113,7 @@
                     <button id="stats-fb-btn" class="stats-fb">Login with Facebook</button>
                     <button id="stats-x-btn" class="stats-x">Login with X</button>
                     <button id="stats-google-btn" class="stats-white">Login with Google</button>
+                    <button id="stats-logout-btn" class="stats-logout">⎋ Log out</button>
                     <button id="profile-switch-auth-btn" class="hidden"></button>
                 </div>
 
@@ -1126,6 +1150,26 @@
     </div>
 
 
+
+    <!-- Notifications Modal -->
+    <div id="notif-modal" class="fixed inset-0 z-[87] bg-slate-950/90 backdrop-blur-md hidden items-start justify-center p-3 overflow-y-auto">
+        <div class="w-full max-w-sm my-auto royal-gold-frame border-2 border-amber-400/80 rounded-3xl p-4 text-white relative">
+            <button id="notif-close-btn" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-800 border border-slate-600 text-slate-300 flex items-center justify-center text-sm font-bold">✕</button>
+            <div class="text-center mb-3">
+                <h3 class="text-lg font-black text-amber-300 tracking-wider uppercase">Notifications</h3>
+                <p class="text-[11px] text-slate-300">Match invites and friend requests</p>
+            </div>
+            <div id="notif-body" class="space-y-2 max-h-[52vh] overflow-y-auto pr-0.5"></div>
+            <div class="mt-3"><div id="push-row" class="flex items-center justify-between gap-2 mb-3 p-2.5 rounded-2xl bg-slate-950/70 border border-slate-700">
+                <div class="min-w-0">
+                    <div class="text-[11px] font-black text-amber-200">🔔 Invite notifications</div>
+                    <div id="push-desc" class="text-[10px] text-slate-400">Get alerted when friends invite you</div>
+                </div>
+                <button id="push-toggle-btn" class="fr-btn g py-2 px-3">Enable</button>
+            </div></div>
+        </div>
+    </div>
+
     <!-- Friends / Social Modal -->
     <div id="friends-modal" class="fixed inset-0 z-[88] bg-slate-950/90 backdrop-blur-md hidden items-start justify-center p-3 overflow-y-auto">
         <div class="w-full max-w-sm my-auto royal-gold-frame border-2 border-amber-400/80 rounded-3xl p-4 text-white relative">
@@ -1134,12 +1178,9 @@
                 <h3 class="text-lg font-black text-amber-300 tracking-wider uppercase">Friends</h3>
                 <p id="fr-sub" class="text-[11px] text-slate-300">Play and invite your friends</p>
             </div>
-            <div id="push-row" class="flex items-center justify-between gap-2 mb-3 p-2.5 rounded-2xl bg-slate-950/70 border border-slate-700">
-                <div class="min-w-0">
-                    <div class="text-[11px] font-black text-amber-200">🔔 Invite notifications</div>
-                    <div id="push-desc" class="text-[10px] text-slate-400">Get alerted when friends invite you</div>
-                </div>
-                <button id="push-toggle-btn" class="fr-btn g py-2 px-3">Enable</button>
+            <div id="fr-conn" class="mb-2 p-2 rounded-xl text-[11px] font-bold flex items-center justify-between gap-2 border border-slate-600 bg-slate-900/80">
+                <span id="fr-conn-text">Connecting to friend service...</span>
+                <button id="fr-conn-retry" class="fr-btn b hidden">Retry</button>
             </div>
             <div class="grid grid-cols-4 gap-1 mb-3" id="fr-tabs">
                 <button data-tab="friends" class="fr-tab">Friends</button>
@@ -1447,8 +1488,11 @@
                 firebase.auth().onAuthStateChanged(user => {
                     if (user && playerProfile.provider !== 'guest') {
                         playerProfile.uid = user.uid;
-                        if (user.displayName) playerProfile.name = user.displayName;
+                        const isDefaultName = !playerProfile.name || /^(Guest|Player)/i.test(playerProfile.name);
+                        if (user.displayName && isDefaultName) playerProfile.name = user.displayName;
+                        persistLocal();
                         updateProfileUI();
+                        if (window.__ProfileSync) window.__ProfileSync.pull();
                     }
                 });
             }
@@ -1520,12 +1564,25 @@
             saveProfile();
         }
 
+        const PROFILE_LS_KEY = 'ludoUserProfile';
+        function persistLocal() {
+            try { localStorage.setItem(PROFILE_LS_KEY, JSON.stringify(playerProfile)); return true; }
+            catch (e) {
+                try {
+                    const copy = { ...playerProfile }; delete copy.avatarUrl;
+                    localStorage.setItem(PROFILE_LS_KEY, JSON.stringify(copy));
+                    return 'no-avatar';
+                } catch (e2) { return false; }
+            }
+        }
+
         function saveProfile() {
-            try {
-                localStorage.setItem('ludoUserProfile', JSON.stringify(playerProfile));
-            } catch (e) {}
+            playerProfile.updatedAt = Date.now();
+            const res = persistLocal();
             updateProfileUI();
             if (window.__Social) window.__Social.syncProfile();
+            if (window.__ProfileSync) window.__ProfileSync.push();
+            return res;
         }
 
         function renderAvatarInElement(el, fallbackText) {
@@ -1642,9 +1699,13 @@
                     connectedName = providerName.toUpperCase() + ' Player';
                 }
 
-                playerProfile.name = connectedName;
                 playerProfile.provider = providerName;
-                playerProfile.avatar = providerName === 'google' ? '🇬' : (providerName === 'facebook' ? '🇫' : '𝕏');
+                const restored = window.__ProfileSync ? await window.__ProfileSync.adoptCloud() : false;
+                if (restored && window.applyBoardTheme) window.applyBoardTheme();
+                if (!restored) {
+                    playerProfile.name = connectedName;
+                    playerProfile.avatar = providerName === 'google' ? '🇬' : (providerName === 'facebook' ? '🇫' : '𝕏');
+                }
                 saveProfile();
 
                 // If currently connected to an online room, sync new profile name immediately
@@ -1711,13 +1772,28 @@
             }
             const reader = new FileReader();
             reader.onload = (evt) => {
-                playerProfile.avatarUrl = evt.target.result;
-                saveProfile();
-                updateProfileUI();
-                const pMsg = document.getElementById('profile-status-msg');
-                pMsg.textContent = 'Avatar image updated!';
-                pMsg.className = 'text-[11px] text-center text-emerald-300 font-bold pt-1';
-                pMsg.classList.remove('hidden');
+                const img = new Image();
+                img.onload = () => {
+                    const S = 160, c = document.createElement('canvas');
+                    c.width = S; c.height = S;
+                    const ctx = c.getContext('2d');
+                    const side = Math.min(img.width, img.height);
+                    ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, S, S);
+                    playerProfile.avatarUrl = c.toDataURL('image/jpeg', 0.82);
+                    const ok = saveProfile();
+                    updateProfileUI();
+                    const pMsg = document.getElementById('profile-status-msg');
+                    pMsg.textContent = ok === false ? 'Could not save on this device (storage full)' : 'Avatar image updated!';
+                    pMsg.className = 'text-[11px] text-center font-bold pt-1 ' + (ok === false ? 'text-rose-400' : 'text-emerald-300');
+                    pMsg.classList.remove('hidden');
+                };
+                img.onerror = () => {
+                    const pMsg = document.getElementById('profile-status-msg');
+                    pMsg.textContent = 'Could not read that image';
+                    pMsg.className = 'text-[11px] text-center text-rose-400 font-bold pt-1';
+                    pMsg.classList.remove('hidden');
+                };
+                img.src = evt.target.result;
             };
             reader.readAsDataURL(file);
         });
@@ -1885,6 +1961,14 @@
             document.getElementById('home-view-main').classList.toggle('hidden', viewName !== 'main');
             document.getElementById('home-view-online').classList.toggle('hidden', viewName !== 'online');
             document.getElementById('home-view-offline').classList.toggle('hidden', viewName !== 'offline');
+            const invView = document.getElementById('home-view-inventory');
+            if (invView) invView.classList.toggle('hidden', viewName !== 'inventory');
+            const nav = document.getElementById('home-bottom-nav');
+            if (nav) nav.classList.toggle('hidden', !(viewName === 'main' || viewName === 'inventory'));
+            const nh = document.getElementById('nav-home'), ni = document.getElementById('nav-inventory');
+            if (nh) nh.classList.toggle('active', viewName !== 'inventory');
+            if (ni) ni.classList.toggle('active', viewName === 'inventory');
+            if (viewName === 'inventory' && window.renderInventory) window.renderInventory();
         }
 
         document.querySelectorAll('.btn-back-home').forEach(b => {
@@ -2243,9 +2327,31 @@
             return Math.floor(Math.random() * 6) + 1;
         }
 
+        function landDice(value) {
+            const cube = document.getElementById('dice-cube');
+            clearTimeout(window._diceTimeout);
+            clearTimeout(window._diceLandTimer);
+            if (!cube) return;
+            cube.style.transform = DICE_ROTATIONS[value] || DICE_ROTATIONS[1];
+            cube.classList.remove('rolling');
+        }
+
         function rollDice() {
             if (state.phase !== 'IDLE') return;
             const color = state.activeColors[state.turnIdx];
+
+            // The outcome is decided ONCE, up front, and published with the ROLLING state.
+            // Every client animates and then lands on exactly this face.
+            let value;
+            if (diceControl.forcedValue !== null) {
+                value = diceControl.forcedValue;
+                if (diceControl.mode === 'once') { diceControl.forcedValue = null; updateDiceControlUI(); }
+            } else {
+                value = generateRandomDice();
+            }
+            state.diceValue = value;
+            state.rollId = (state.rollId || 0) + 1;
+            state.rollEndsAt = serverNow() + DICE_ROLL_MS;
             state.phase = 'ROLLING';
             updateTurnUI('Rolling...');
             SoundFX.diceRoll();
@@ -2253,25 +2359,13 @@
             const cube = document.getElementById('dice-cube');
             cube.classList.add('rolling');
             clearTimeout(window._diceTimeout);
-            window._diceTimeout = setTimeout(() => {
-                if (cube) cube.classList.remove('rolling');
-            }, DICE_ROLL_MS + 400);
+            clearTimeout(window._diceLandTimer);
 
+            const thisRoll = state.rollId;
             setTimeout(() => {
-                clearTimeout(window._diceTimeout);
-                let value;
-                if (diceControl.forcedValue !== null) {
-                    value = diceControl.forcedValue;
-                    if (diceControl.mode === 'once') {
-                        diceControl.forcedValue = null;
-                        updateDiceControlUI();
-                    }
-                } else {
-                    value = generateRandomDice();
-                }
-                state.diceValue = value;
-                cube.classList.remove('rolling');
-                cube.style.transform = DICE_ROTATIONS[value];
+                if (state.rollId !== thisRoll || state.phase !== 'ROLLING') { landDice(state.diceValue); return; }   // match ended or a player forfeited mid-roll
+                landDice(value);
+                online.landedRollId = thisRoll;
 
                 if (value === 6) {
                     state.consecutiveSixes++;
@@ -2443,7 +2537,8 @@
                 const r = document.getElementById('match-result-banner');
                 if (r) {
                     const won = state.winners[0] === me;
-                    r.textContent = won ? '🎉 You Won!' : '😔 You Lost';
+                    const left = state.endReason === 'forfeit' || state.endReason === 'host_left';
+                    r.textContent = won ? (left ? '🎉 You Won! Opponent left the match' : '🎉 You Won!') : '😔 You Lost';
                     r.className = 'mb-3 text-sm font-black tracking-wide ' + (won ? 'text-emerald-300' : 'text-rose-300');
                 }
             })();
@@ -2461,6 +2556,14 @@
                     </div>
                     <span class="text-sm font-bold text-amber-300">${medals[i] || `${i+1}th`}</span>
                 `;
+                list.appendChild(row);
+            });
+
+            (state.kicked || []).forEach(c => {
+                if (state.winners.includes(c)) return;
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between bg-slate-800/60 border border-slate-700 rounded-xl px-3 py-2.5 opacity-70';
+                row.innerHTML = `<div class="flex items-center gap-2.5"><span class="w-4 h-4 rounded-full ${COLOR_META[c].bg} border-2 border-white"></span><span class="font-bold text-white">${COLOR_META[c].label}</span></div><span class="text-sm font-bold text-rose-300">🚪 Left</span>`;
                 list.appendChild(row);
             });
 
@@ -2482,15 +2585,19 @@
                     rollDice();
                 } else {
                     state.phase = 'ROLLING';
+                    online.pendingRollAt = Date.now();
                     updateTurnUI('Rolling...');
                     SoundFX.diceRoll();
                     const cube = document.getElementById('dice-cube');
                     if (cube) {
                         cube.classList.add('rolling');
-                        clearTimeout(window._diceTimeout);
-                        window._diceTimeout = setTimeout(() => {
-                            if (cube) cube.classList.remove('rolling');
-                        }, DICE_ROLL_MS + 400);
+                        clearTimeout(window._diceLandTimer);
+                        // safety only: if the host never answers, settle on the last published value after 6s
+                        window._diceLandTimer = setTimeout(() => {
+                            online.pendingRollAt = 0;
+                            if (state.phase === 'ROLLING' && online.landedRollId !== state.rollId && (state.rollEndsAt || 0) - serverNow() > 80) return;
+                            landDice(state.diceValue);
+                        }, 6000);
                     }
                     sendAction({
                         type: 'roll',
@@ -2720,11 +2827,15 @@
         const online = {
             mode: false, isHost: false, myColor: null, roomCode: null, count: 4,
             token: null, misses: {}, deadline: 0, lastTurnKey: '', timer: null, heartbeat: null,
-            chatRef: null, chatOpen: false, unread: 0, lastChatAt: 0
+            chatRef: null, chatOpen: false, unread: 0, lastChatAt: 0,
+            grace: {}, connRef: null, connCb: null
         };
+        if (db) db.ref('.info/serverTimeOffset').on('value', (s) => { online.timeOffset = s.val() || 0; });
+        function serverNow() { return Date.now() + (online.timeOffset || 0); }
         let onlineCount = 4;
         const TURN_MS = 30000;
         const MAX_MISSES = 8;
+        const FORFEIT_GRACE_MS = 20000;
 
         function getToken() {
             let t = null;
@@ -2773,6 +2884,8 @@
                 names,
                 misses: { ...online.misses },
                 turnStartedAt: online.turnStartedAt || Date.now(),
+                rollId: state.rollId || 0, rollEndsAt: state.rollEndsAt || 0,
+                endReason: state.endReason || '',
                 updatedAt: Date.now()
             };
         }
@@ -2784,9 +2897,14 @@
 
         function applyState(sn) {
             if (!sn) return;
+            if (sn.phase !== 'IDLE') online.pendingRollAt = 0;
+            if (online.pendingRollAt && Date.now() - online.pendingRollAt < 5000 && sn.phase === 'IDLE') return;
             state.tokens = sn.tokens || {};
             state.turnIdx = sn.turnIdx || 0;
             state.diceValue = sn.diceValue || 1;
+            state.rollId = sn.rollId || 0;
+            state.rollEndsAt = sn.rollEndsAt || 0;
+            state.endReason = sn.endReason || '';
             state.phase = sn.phase || 'IDLE';
             state.activeColors = sn.activeColors || [];
             state.winners = sn.winners || [];
@@ -2822,19 +2940,21 @@
             document.getElementById('setup-modal').classList.add('hidden');
             const cubeEl = document.getElementById('dice-cube');
             if (cubeEl) {
-                if (state.phase === 'ROLLING') {
+                const timeLeft = (state.rollEndsAt || 0) - serverNow();
+                const rid = state.rollId;
+                if (state.phase === 'ROLLING' && timeLeft > 80 && online.landedRollId !== rid) {
+                    // Roll still in progress: spin, then land on the published value at the server-stamped end time.
                     if (!cubeEl.classList.contains('rolling')) {
                         cubeEl.classList.add('rolling');
                         SoundFX.diceRoll();
-                        clearTimeout(window._diceTimeout);
-                        window._diceTimeout = setTimeout(() => {
-                            if (cubeEl) cubeEl.classList.remove('rolling');
-                        }, DICE_ROLL_MS + 400);
                     }
+                    const lockedValue = state.diceValue;
+                    clearTimeout(window._diceLandTimer);
+                    window._diceLandTimer = setTimeout(() => { landDice(lockedValue); online.landedRollId = rid; }, Math.min(DICE_ROLL_MS + 300, timeLeft));
                 } else {
-                    clearTimeout(window._diceTimeout);
-                    cubeEl.classList.remove('rolling');
-                    cubeEl.style.transform = DICE_ROTATIONS[state.diceValue];
+                    // Already landed (or finished): show the locked value, never re-spin
+                    landDice(state.diceValue);
+                    online.landedRollId = rid;
                 }
             }
             renderTokens(state.phase === 'SELECTING');
@@ -2864,6 +2984,10 @@
         }
 
         function resetOnline() {
+            if (online.connRef && online.connCb) { online.connRef.off('value', online.connCb); }
+            online.connRef = null; online.connCb = null;
+            Object.values(online.grace || {}).forEach(clearTimeout); online.grace = {};
+            clearTimeout(online.hostGrace); online.hostGrace = null; online.pendingRollAt = 0; online.landedRollId = null;
             if (online.chatRef) { online.chatRef.off(); online.chatRef = null; }
             online.chatOpen = false;
             online.unread = 0;
@@ -2899,7 +3023,7 @@
 
             const seats = {};
             seats[online.token] = { token: online.token, color: colors[0], name: playerProfile.name, avatar: playerProfile.avatar, online: true, joinedAt: Date.now() };
-            roomRef().set({ count: onlineCount, seats, createdAt: Date.now(), started: false }).then(() => {
+            roomRef().set({ count: onlineCount, seats, hostToken: online.token, createdAt: Date.now(), started: false }).then(() => {
                 online.mode = true;
                 setNetStatus('Hosting · waiting');
                 document.getElementById('lobby-box').classList.remove('hidden');
@@ -2908,6 +3032,7 @@
                 watchSeats();
                 listenActions();
                 setupChat();
+                armPresence();
             }).catch(() => setNetStatus('Write denied'));
         }
 
@@ -2920,6 +3045,7 @@
                 const live = guests.filter(s => s.online).length;
                 if (online.mode) setNetStatus(live ? `${live + 1} players` : 'Hosting · waiting');
                 renderLobby();
+                checkForfeits(seats);
             });
         }
 
@@ -3133,7 +3259,6 @@
 
                 const myRef = db.ref('rooms/' + raw + '/seats/' + online.token);
                 myRef.set({ token: online.token, color: online.myColor, name: playerProfile.name, avatar: playerProfile.avatar, online: true, joinedAt: Date.now() });
-                myRef.onDisconnect().update({ online: false });
 
                 setOnlineCount(room.count);
                 document.getElementById('lobby-box').classList.remove('hidden');
@@ -3151,8 +3276,10 @@
                 });
                 db.ref('rooms/' + raw + '/seats').on('value', (s) => {
                     online.seats = s.val() || {};
+                    checkHostGone(online.seats);
                 });
                 setupChat();
+                armPresence();
             }).catch(() => setNetStatus('Connection error'));
         }
 
@@ -3204,12 +3331,13 @@
             syncState();
         }
 
-        function kickPlayer(color) {
+        function kickPlayer(color, reason = 'missed') {
             const idx = state.activeColors.indexOf(color);
             if (idx === -1) return;
             state.kicked = state.kicked || [];
             if (!state.kicked.includes(color)) state.kicked.push(color);
             state.activeColors.splice(idx, 1);
+            if (idx < state.turnIdx) state.turnIdx--;
             if (state.turnIdx >= state.activeColors.length) state.turnIdx = 0;
 
             const seatEntry = Object.entries(online.seats || {}).find(([, s]) => s.color === color);
@@ -3219,20 +3347,139 @@
                 const w = state.activeColors[0];
                 if (w && !state.winners.includes(w)) state.winners.push(w);
                 state.phase = 'GAMEOVER';
+                state.endReason = reason === 'missed' ? 'timeout' : 'forfeit';
                 updateTurnUI('Match over');
                 showLeaderboard();
             } else {
                 state.phase = 'IDLE';
                 resetTurnTimer();
-                updateTurnUI(`${COLOR_META[color].label} kicked after ${MAX_MISSES} missed turns`);
+                const why = reason === 'missed' ? `kicked after ${MAX_MISSES} missed turns` : (reason === 'left' ? 'left the match' : 'disconnected');
+                updateTurnUI(`${COLOR_META[color].label} ${why}`);
             }
             syncState();
+        }
+
+        /* ---------- Disconnect / exit handling ---------- */
+        function matchRunning() {
+            return !!(online.mode && online.roomCode) &&
+                document.getElementById('setup-modal').classList.contains('hidden') &&
+                state.phase !== 'GAMEOVER';
+        }
+
+        // Re-arms presence on every (re)connect so a dropped player is flagged offline server-side
+        function armPresence() {
+            if (!db) return;
+            if (online.connRef && online.connCb) online.connRef.off('value', online.connCb);
+            online.connRef = db.ref('.info/connected');
+            online.connCb = (s) => {
+                if (s.val() !== true || !online.mode || !online.roomCode) return;
+                const ref = roomRef('seats/' + online.token);
+                ref.onDisconnect().update({ online: false, offlineAt: firebase.database.ServerValue.TIMESTAMP })
+                    .then(() => ref.update({ online: true, offlineAt: null }));
+            };
+            online.connRef.on('value', online.connCb);
+        }
+
+        // Host-side watcher: explicit exits forfeit immediately, drops forfeit after a short grace period
+        function checkForfeits(seats) {
+            if (!online.isHost || !matchRunning()) return;
+            Object.values(seats || {}).forEach((s) => {
+                if (!s || !s.color || s.color === online.myColor || !state.activeColors.includes(s.color)) return;
+                const c = s.color;
+                if (s.left) {
+                    clearTimeout(online.grace[c]); delete online.grace[c];
+                    kickPlayer(c, 'left');
+                    return;
+                }
+                if (!s.online) {
+                    if (online.grace[c]) return;
+                    updateTurnUI(`${COLOR_META[c].label} disconnected — ${FORFEIT_GRACE_MS / 1000}s to reconnect`);
+                    online.grace[c] = setTimeout(() => {
+                        delete online.grace[c];
+                        const cur = Object.values(online.seats || {}).find(x => x && x.color === c);
+                        if (cur && !cur.online && state.activeColors.includes(c) && matchRunning()) kickPlayer(c, 'disconnect');
+                    }, FORFEIT_GRACE_MS);
+                } else if (online.grace[c]) {
+                    clearTimeout(online.grace[c]); delete online.grace[c];
+                    updateTurnUI(`${COLOR_META[c].label} reconnected`);
+                }
+            });
+        }
+
+
+        /* ---------- Guest-side: host crashed / dropped -> remaining player wins ---------- */
+        function checkHostGone(seats) {
+            if (online.isHost || !matchRunning()) return;
+            const host = Object.values(seats || {}).find(s => s && s.color === 'red');
+            if (!host || !state.activeColors.includes('red')) return;
+            const takeOver = () => {
+                if (!matchRunning() || !state.activeColors.includes('red')) return;
+                const seatList = Object.values(online.seats || {});
+                const remaining = state.activeColors.filter(c => c !== 'red' && seatList.some(s => s && s.color === c && s.online && !s.left));
+                if (!remaining.length || remaining[0] !== online.myColor) return;   // only one elected guest writes the result
+                state.kicked = (state.kicked || []).concat('red');
+                state.activeColors = state.activeColors.filter(c => c !== 'red');
+                state.winners = state.winners.filter(c => c !== 'red');
+                remaining.slice().sort((a, b) => progressScore(b) - progressScore(a)).forEach(c => { if (!state.winners.includes(c)) state.winners.push(c); });
+                state.phase = 'GAMEOVER';
+                state.endReason = 'host_left';
+                roomRef('state').set(snapshot()).catch(() => {});
+                showLeaderboard();
+            };
+            if (host.left) { clearTimeout(online.hostGrace); online.hostGrace = null; takeOver(); return; }
+            if (!host.online) {
+                if (online.hostGrace) return;
+                updateTurnUI(`Host disconnected — ${FORFEIT_GRACE_MS / 1000}s to reconnect`);
+                online.hostGrace = setTimeout(() => {
+                    online.hostGrace = null;
+                    const cur = Object.values(online.seats || {}).find(s => s && s.color === 'red');
+                    if (cur && !cur.online) takeOver();
+                }, FORFEIT_GRACE_MS);
+            } else if (online.hostGrace) {
+                clearTimeout(online.hostGrace); online.hostGrace = null;
+            }
+        }
+
+        function progressScore(color) {
+            return (state.tokens[color] || []).reduce((sum, p) => sum + (p >= 0 ? p : 0) + (p === 56 ? 100 : 0), 0);
+        }
+
+        function recordForfeitLoss() {
+            if (state._statsDone) return;
+            state._statsDone = true;
+            const s = getStats();
+            s.lost++; s.streak = 0;
+            saveProfile();
+        }
+
+        // Called when the local player quits an online match
+        async function leaveMatchGracefully() {
+            if (!online.mode || !db || !online.roomCode) return;
+            const me = online.myColor;
+            const running = matchRunning() && state.activeColors.includes(me);
+            if (running) {
+                recordForfeitLoss();
+                if (online.isHost) {
+                    const others = state.activeColors.filter(c => c !== me);
+                    if (others.length === 1) {
+                        kickPlayer(me, 'left');                         // remaining player is awarded the win
+                    } else {
+                        state.kicked = (state.kicked || []).concat(me);  // host leaving ends a 3-4 player match
+                        state.activeColors = others;
+                        state.winners = others.slice().sort((a, b) => progressScore(b) - progressScore(a));
+                        state.phase = 'GAMEOVER';
+                        state.endReason = 'host_left';
+                    }
+                    try { await roomRef('state').set(snapshot()); } catch (e) {}
+                }
+            }
+            try { await roomRef('seats/' + online.token).update({ left: true, online: false, offlineAt: firebase.database.ServerValue.TIMESTAMP }); } catch (e) {}
         }
 
         function showKickedNotice() {
             const el = document.getElementById('exit-modal');
             document.querySelector('#exit-modal p.text-sm').textContent = 'You were removed';
-            document.querySelector('#exit-modal p.text-\\[11px\\]').textContent = 'You missed 8 turns in a row.';
+            document.querySelector('#exit-modal p.text-\\[11px\\]').textContent = (state.endReason === 'timeout' || !state.endReason) ? 'You missed 8 turns in a row.' : 'You are no longer part of this match.';
             el.classList.remove('hidden'); el.classList.add('flex');
             const btn = document.getElementById('exit-confirm-btn');
             btn.textContent = 'Leave match';
@@ -3262,13 +3509,17 @@
         }
         document.getElementById('exit-btn').addEventListener('click', () => {
             const em = document.getElementById('exit-modal');
+            const sub = document.querySelector('#exit-modal p.text-\\[11px\\]');
+            if (sub) sub.textContent = matchRunning() ? 'Leaving now forfeits the match — the other player wins.' : 'Online players will be disconnected.';
             em.classList.remove('hidden'); em.classList.add('flex');
         });
         document.getElementById('exit-cancel-btn').addEventListener('click', () => {
             const em = document.getElementById('exit-modal');
             em.classList.add('hidden'); em.classList.remove('flex');
         });
-        document.getElementById('exit-confirm-btn').addEventListener('click', exitMatch);
+        document.getElementById('exit-confirm-btn').addEventListener('click', () => {
+            leaveMatchGracefully().catch(() => {}).then(exitMatch);
+        });
 
 
         /* =====================================================================
@@ -3283,7 +3534,7 @@
         const Social = (() => {
             const INVITE_TTL = 2 * 60 * 1000;
             const INVITE_COOLDOWN = 8000;
-            const S = { ready: false, tab: 'friends', friends: {}, users: {}, userRefs: {}, incoming: {}, outgoing: {},
+            const S = { invites: {}, ready: false, conn: 'connecting', err: '', attempts: 0, connecting: false, started: false, tab: 'friends', friends: {}, users: {}, userRefs: {}, incoming: {}, outgoing: {},
                         blocks: {}, results: [], searching: false, lastInvite: {}, invited: {}, toasts: {}, msg: '' };
             const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
             const $ = (id) => document.getElementById(id);
@@ -3332,8 +3583,8 @@
                 try { localStorage.setItem('ludoUserProfile', JSON.stringify(playerProfile)); } catch (e) {}
             }
             function syncProfile() {
-                if (!S.ready || !db) return;
-                db.ref('users/' + me()).update({
+                if (!S.ready || !db) return Promise.resolve();
+                return db.ref('users/' + me()).update({
                     token: online.token, name: playerProfile.name, nameLower: String(playerProfile.name || '').toLowerCase(),
                     avatar: playerProfile.avatar || '👤', country: playerProfile.country || ''
                 });
@@ -3377,12 +3628,12 @@
                         if (!S.friends[f] && !S.incoming[f] && !S.outgoing[f] && !S.blocks[f]) { S.userRefs[f].off(); delete S.userRefs[f]; delete S.users[f]; }
                     });
                     render();
-                });
+                }, onErr);
                 db.ref('blocks/' + me()).on('value', (s) => {
                     S.blocks = s.val() || {};
                     Object.keys(S.incoming).forEach(f => { if (S.blocks[f]) removeIncomingSilently(f); });
                     render();
-                });
+                }, onErr);
                 db.ref('requests/' + me()).on('value', (s) => {
                     const val = s.val() || {};
                     S.incoming = {};
@@ -3391,10 +3642,10 @@
                         S.incoming[f] = r; watchUser(f);
                     });
                     render();
-                });
-                db.ref('sent/' + me()).on('value', (s) => { S.outgoing = s.val() || {}; render(); });
+                }, onErr);
+                db.ref('sent/' + me()).on('value', (s) => { S.outgoing = s.val() || {}; render(); }, onErr);
                 const inv = db.ref('invites/' + me());
-                inv.on('child_added', (s) => receiveInvite(s.key, s.val()));
+                inv.on('child_added', (s) => receiveInvite(s.key, s.val()), onErr);
                 inv.on('child_changed', (s) => receiveInvite(s.key, s.val()));
                 inv.on('child_removed', (s) => dropToast(s.key));
             }
@@ -3481,7 +3732,7 @@
                     const low = q.toLowerCase();
                     const s2 = await db.ref('users').orderByChild('nameLower').startAt(low).endAt(low + '\uf8ff').limitToFirst(12).once('value');
                     s2.forEach(c => { found[c.key] = c.val(); });
-                } catch (e) { S.msg = 'Search failed'; S.searching = false; render(); return; }
+                } catch (e) { S.msg = errMsg(e); S.searching = false; if (/permission/i.test(String(e && (e.code || e.message)))) setConn('error', S.msg); render(); return; }
                 delete found[me()];
                 S.results = Object.entries(found).filter(([f]) => !S.blocks[f]).map(([f, u]) => ({ fid: f, ...u }));
                 S.results.forEach(r => { S.users[r.fid] = S.users[r.fid] || r; });
@@ -3530,6 +3781,7 @@
             function showToast(from, inv) {
                 if (Date.now() > (inv.expiresAt || 0)) { db.ref('invites/' + me() + '/' + from).remove(); return; }
                 dropToast(from, true);
+                S.invites[from] = inv;
                 const el = document.createElement('div');
                 el.className = 'inv-toast';
                 el.innerHTML = `
@@ -3560,8 +3812,9 @@
                 if (window.__Push) window.__Push.notifyInvite(from, inv);
             }
             function dropToast(from) {
-                const t = S.toasts[from]; if (!t) return;
+                const t = S.toasts[from]; if (!t) { if (S.invites[from]) { delete S.invites[from]; render(); } return; }
                 clearInterval(t.timer); t.el.remove(); delete S.toasts[from];
+                delete S.invites[from]; render();
             }
             async function checkRoomJoinable(code) {
                 const room = (await db.ref('rooms/' + code).once('value')).val();
@@ -3592,11 +3845,41 @@
                 joinRoom();
             }
 
+
+            /* ---------- Notifications panel ---------- */
+            function notifOpen() { const m = $('notif-modal'); return m && !m.classList.contains('hidden'); }
+            function openNotif() { const m = $('notif-modal'); m.classList.remove('hidden'); m.classList.add('flex'); renderNotif(); if (window.__Push) window.__Push.ui(); }
+            function closeNotif() { const m = $('notif-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+            function renderNotif() {
+                if (!notifOpen()) return;
+                const box = $('notif-body'); let html = '';
+                const invs = Object.entries(S.invites).filter(([, v]) => v && v.expiresAt > Date.now());
+                const reqs = Object.entries(S.incoming);
+                if (invs.length) html += '<div class="fr-sec">Match invites</div>';
+                invs.forEach(([from, v]) => {
+                    const left = Math.max(0, Math.ceil((v.expiresAt - Date.now()) / 1000));
+                    html += `<div class="fr-row"><div class="fr-av">${esc(v.fromAvatar || '👤')}</div>
+                        <div class="flex-1 min-w-0"><div class="text-xs font-bold text-white truncate">${esc(v.fromName || 'A friend')} invited you</div>
+                        <div class="text-[10px] text-slate-400">Room ${esc(v.room)} · ${left}s left</div></div>
+                        <div class="flex gap-1"><button class="fr-btn g" data-nact="inv-accept" data-f="${esc(from)}">Join</button><button class="fr-btn s" data-nact="inv-decline" data-f="${esc(from)}">Decline</button></div></div>`;
+                });
+                if (reqs.length) html += '<div class="fr-sec">Friend requests</div>';
+                reqs.forEach(([f, r]) => {
+                    html += `<div class="fr-row"><div class="fr-av">${esc(r.avatar || '👤')}</div>
+                        <div class="flex-1 min-w-0"><div class="text-xs font-bold text-white truncate">${esc(r.name || 'Player')}</div><div class="text-[10px] text-slate-400">wants to be friends · #${esc(f)}</div></div>
+                        <div class="flex gap-1"><button class="fr-btn g" data-nact="req-accept" data-f="${esc(f)}">Accept</button><button class="fr-btn s" data-nact="req-decline" data-f="${esc(f)}">Decline</button></div></div>`;
+                });
+                if (!html) html = '<div class="fr-empty">You are all caught up 🎉<br>No new invites or requests.</div>';
+                box.innerHTML = html;
+            }
+            setInterval(() => { if (notifOpen() && Object.keys(S.invites).length) renderNotif(); }, 1000);
+
             /* ---------- UI ---------- */
             function openModal(tab) {
                 if (tab) S.tab = tab;
                 const m = $('friends-modal'); m.classList.remove('hidden'); m.classList.add('flex');
-                if (!S.ready) notify('Connecting to friends service...');
+                if (!S.ready && S.conn === 'error' && !S.connecting) { S.attempts = 0; connect(); }
+                renderConn();
                 render();
             }
             function closeModal() { const m = $('friends-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
@@ -3606,9 +3889,12 @@
             function updateBadges() {
                 const n = Object.keys(S.incoming).length;
                 ['fr-req-badge', 'fr-home-badge'].forEach(id => { const e = $(id); if (!e) return; e.textContent = n; e.classList.toggle('hidden', n === 0); });
+                const total = n + Object.keys(S.invites).length;
+                ['bell-badge', 'bell-badge-game'].forEach(id => { const e = $(id); if (!e) return; e.textContent = total > 99 ? '99+' : total; e.classList.toggle('hidden', total === 0); });
             }
             function render() {
                 updateBadges();
+                renderNotif();
                 const modal = $('friends-modal');
                 if (!modal || modal.classList.contains('hidden')) return;
                 document.querySelectorAll('.fr-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === S.tab));
@@ -3686,22 +3972,33 @@
             }
 
             function bindUI() {
-                $('btn-open-friends').addEventListener('click', () => openModal('friends'));
+                $('btn-open-friends').addEventListener('click', () => openModal(Object.keys(S.incoming).length ? 'requests' : 'friends'));
+                $('btn-bell').addEventListener('click', openNotif);
+                $('btn-bell-game').addEventListener('click', openNotif);
+                $('notif-close-btn').addEventListener('click', closeNotif);
+                $('notif-body').addEventListener('click', (e) => {
+                    const b = e.target.closest('[data-nact]'); if (!b) return;
+                    const f = b.dataset.f, a = b.dataset.nact;
+                    if (a === 'req-accept') run(acceptRequest(f));
+                    else if (a === 'req-decline') run(declineRequest(f));
+                    else if (a === 'inv-accept') { const inv = S.invites[f]; closeNotif(); if (inv) { dropToast(f); run(acceptInvite(f, inv)); } }
+                    else if (a === 'inv-decline') { db.ref('invites/' + me() + '/' + f).remove(); dropToast(f); renderNotif(); }
+                });
                 $('friends-close-btn').addEventListener('click', closeModal);
                 $('fr-tabs').addEventListener('click', (e) => { const b = e.target.closest('.fr-tab'); if (b) { S.tab = b.dataset.tab; render(); } });
                 $('fr-body').addEventListener('click', (e) => {
                     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
                     const f = b.dataset.f, a = b.dataset.act;
                     if (!S.ready && a !== 'copyid') return notify('Not connected yet');
-                    if (a === 'invite') inviteFriend(f);
-                    else if (a === 'unfriend') unfriend(f);
-                    else if (a === 'block') blockUser(f, b.dataset.n);
-                    else if (a === 'accept') acceptRequest(f);
-                    else if (a === 'decline') declineRequest(f);
-                    else if (a === 'cancel') cancelRequest(f);
-                    else if (a === 'add') sendRequest(f);
-                    else if (a === 'unblock') unblockUser(f);
-                    else if (a === 'search') { const i = $('fr-search-input'); S.q = i ? i.value : ''; search(S.q); }
+                    if (a === 'invite') run(inviteFriend(f));
+                    else if (a === 'unfriend') run(unfriend(f));
+                    else if (a === 'block') run(blockUser(f, b.dataset.n));
+                    else if (a === 'accept') run(acceptRequest(f));
+                    else if (a === 'decline') run(declineRequest(f));
+                    else if (a === 'cancel') run(cancelRequest(f));
+                    else if (a === 'add') run(sendRequest(f));
+                    else if (a === 'unblock') run(unblockUser(f));
+                    else if (a === 'search') { const i = $('fr-search-input'); S.q = i ? i.value : ''; run(search(S.q)); }
                     else if (a === 'copyid') copyText(me(), 'Player ID copied');
                     else if (a === 'copyaddlink') copyText(baseUrl() + '?add=' + me(), 'Friend link copied');
                 });
@@ -3725,20 +4022,77 @@
                 }
             }
 
-            async function init() {
-                bindUI();
-                if (!initFirebase() || !db) return;
+            function errMsg(e) {
+                const raw = String((e && (e.code || e.message)) || e || '');
+                const low = raw.toLowerCase();
+                if (low.includes('permission')) return 'Server denied access — the Firebase Realtime Database rules do not allow the friends paths yet.';
+                if (raw === 'NO_CONNECT' || low.includes('no_connect')) return "Can't reach the database server. Check the databaseURL, that Realtime Database exists, and that a VPN/ad-blocker isn't blocking firebaseio.com.";
+                if (raw === 'SDK') return 'Firebase failed to load (gstatic.com may be blocked).';
+                if (low.includes('network') || low.includes('disconnected')) return 'Network problem while talking to the server.';
+                return 'Friend service error: ' + raw.slice(0, 80);
+            }
+            function setConn(state, msg) { S.conn = state; S.err = msg || ''; renderConn(); }
+            function renderConn() {
+                const box = $('fr-conn'), txt = $('fr-conn-text'), btn = $('fr-conn-retry');
+                if (!box) return;
+                const ok = S.conn === 'ok', bad = S.conn === 'error';
+                box.className = 'mb-2 p-2 rounded-xl text-[11px] font-bold flex items-center justify-between gap-2 border ' +
+                    (ok ? 'border-emerald-500/60 bg-emerald-950/60 text-emerald-200' : bad ? 'border-rose-500/70 bg-rose-950/70 text-rose-200' : 'border-amber-500/60 bg-amber-950/50 text-amber-200');
+                txt.textContent = ok ? '● Connected' : bad ? '● ' + S.err : '● Connecting to friend service...';
+                btn.classList.toggle('hidden', !bad);
+                box.classList.toggle('hidden', ok && !S.showOk);
+            }
+            const onErr = (e) => { console.warn('Friend service error', e); setConn('error', errMsg(e)); };
+            const fail = (e) => { console.warn(e); const m = errMsg(e); notify(m.length > 90 ? m.slice(0, 90) + '…' : m); if (/permission/i.test(String(e && (e.code || e.message)))) setConn('error', m); };
+            const run = (p) => Promise.resolve(p).catch(fail);
+
+            async function ensureAuth() {
                 try {
+                    if (!firebase.auth) return;
+                    const a = firebase.auth();
+                    if (!a.currentUser) {
+                        await new Promise(r => { const un = a.onAuthStateChanged(u => { un(); r(u); }); });
+                    }
+                    if (!a.currentUser) await a.signInAnonymously();
+                } catch (e) { S.authNote = e && e.code; console.warn('Anonymous sign-in unavailable:', S.authNote); }
+            }
+            function waitConnected(ms) {
+                return new Promise((res, rej) => {
+                    const r = db.ref('.info/connected');
+                    const t = setTimeout(() => { r.off('value', cb); rej(new Error('NO_CONNECT')); }, ms);
+                    const cb = (s) => { if (s.val() === true) { clearTimeout(t); r.off('value', cb); res(); } };
+                    r.on('value', cb);
+                });
+            }
+            async function connect() {
+                if (S.connecting) return;
+                S.connecting = true; setConn('connecting');
+                try {
+                    if (!initFirebase() || !db) throw new Error('SDK');
+                    await ensureAuth();
+                    await waitConnected(10000);
                     await ensureIdentity();
                     S.ready = true;
-                    syncProfile();
-                    startPresence();
-                    attachListeners();
-                    render();
-                    handleDeepLink();
-                } catch (e) { console.error('Social init failed', e); }
+                    await syncProfile();
+                    if (!S.started) { S.started = true; startPresence(); attachListeners(); }
+                    if (window.__ProfileSync) window.__ProfileSync.pull();
+                    setConn('ok'); render();
+                    if (!S.deepLinked) { S.deepLinked = true; handleDeepLink(); }
+                } catch (e) {
+                    console.error('Social connect failed', e);
+                    S.ready = false;
+                    setConn('error', errMsg(e));
+                    if (S.attempts < 3) { S.attempts++; setTimeout(connect, 4000 * S.attempts); }
+                }
+                S.connecting = false;
             }
-            return { init, syncProfile, openModal, joinByCode, notify };
+            async function init() {
+                bindUI();
+                $('fr-conn-retry').addEventListener('click', () => { S.attempts = 0; connect(); });
+                renderConn();
+                await connect();
+            }
+            return { init, syncProfile, openModal, joinByCode, notify, openNotif };
         })();
         window.__Social = Social;
 
@@ -3837,8 +4191,144 @@
         })();
         window.__Push = Push;
 
+
+        /* =====================================================================
+           Profile persistence (localStorage + Firebase) and logout
+           ===================================================================== */
+        const ProfileSync = (() => {
+            let timer = null;
+            const FIELDS = ['name', 'dob', 'country', 'avatar', 'avatarUrl', 'stats', 'board'];
+            const key = () => {
+                const loggedIn = playerProfile.provider !== 'guest' && playerProfile.uid && !String(playerProfile.uid).startsWith('guest_');
+                if (loggedIn) return 'u_' + playerProfile.uid;
+                return playerProfile.fid ? 'f_' + playerProfile.fid : null;
+            };
+            function payload() {
+                const p = { provider: playerProfile.provider || 'guest', updatedAt: playerProfile.updatedAt || Date.now() };
+                FIELDS.forEach(f => { if (playerProfile[f] !== undefined && playerProfile[f] !== null) p[f] = playerProfile[f]; });
+                return p;
+            }
+            function push(immediate) {
+                if (!db) return Promise.resolve();
+                const k = key(); if (!k) return Promise.resolve();
+                clearTimeout(timer);
+                const run = () => db.ref('profiles/' + k).set(payload()).catch(e => console.warn('Profile cloud save failed', e));
+                if (immediate) return run();
+                timer = setTimeout(run, 700);
+                return Promise.resolve();
+            }
+            function merge(cloud) {
+                FIELDS.forEach(f => { if (cloud[f] !== undefined) playerProfile[f] = cloud[f]; });
+                playerProfile.updatedAt = cloud.updatedAt || Date.now();
+            }
+            async function readCloud() {
+                if (!db) return null;
+                const k = key(); if (!k) return null;
+                try { return (await db.ref('profiles/' + k).once('value')).val(); } catch (e) { return null; }
+            }
+            async function pull() {
+                const cloud = await readCloud();
+                if (!cloud) { push(true); return; }
+                if ((cloud.updatedAt || 0) > (playerProfile.updatedAt || 0)) {
+                    merge(cloud); persistLocal(); updateProfileUI(); if (window.applyBoardTheme) window.applyBoardTheme();
+                } else if ((cloud.updatedAt || 0) < (playerProfile.updatedAt || 0)) {
+                    push(true);
+                }
+            }
+            async function adoptCloud() {
+                const cloud = await readCloud();
+                if (!cloud) return false;
+                merge(cloud);
+                return true;
+            }
+            window.addEventListener('pagehide', () => { if (db) push(true); });
+            document.addEventListener('visibilitychange', () => { if (document.hidden) push(true); });
+            return { push, pull, adoptCloud };
+        })();
+        window.__ProfileSync = ProfileSync;
+
+        async function logoutAccount() {
+            const isGuest = playerProfile.provider === 'guest';
+            const msg = isGuest
+                ? 'Log out? Guest progress is stored only on this device and will be cleared. Log in with Google, Facebook or X first to keep it.'
+                : 'Log out of ' + playerProfile.name + '? Your progress stays saved to your account.';
+            if (!confirm(msg)) return;
+            const btn = document.getElementById('stats-logout-btn');
+            if (btn) { btn.disabled = true; btn.textContent = 'Logging out...'; }
+            try { await ProfileSync.push(true); } catch (e) {}
+            try { if (online.mode) resetOnline(); } catch (e) {}
+            try { if (db && playerProfile.fid) await db.ref('users/' + playerProfile.fid).update({ online: false, status: 'offline', room: null }); } catch (e) {}
+            try { if (window.firebase && firebase.auth && firebase.auth().currentUser) await firebase.auth().signOut(); } catch (e) {}
+            try { localStorage.removeItem(PROFILE_LS_KEY); localStorage.removeItem('ludoPushOn'); } catch (e) {}
+            location.reload();
+        }
+        document.getElementById('stats-logout-btn').addEventListener('click', logoutAccount);
+
+
+        /* =====================================================================
+           13. INVENTORY — customizable board themes
+           ===================================================================== */
+        const BOARD_THEMES = [
+            { id: 'classic',  name: 'Classic',       bg: '#ffffff', track: '#ffffff', line: 'rgba(15,23,42,0.16)',  f1: '#fbbf24', f2: '#78350f' },
+            { id: 'royal',    name: 'Royal Parchment', bg: '#f3e0b8', track: '#fdf1d6', line: 'rgba(120,53,15,0.35)', f1: '#d97706', f2: '#451a03' },
+            { id: 'midnight', name: 'Midnight',      bg: '#0b1220', track: '#1e293b', line: 'rgba(148,163,184,0.25)', f1: '#6366f1', f2: '#1e1b4b' },
+            { id: 'garden',   name: 'Garden',        bg: '#d1fae5', track: '#f0fdf4', line: 'rgba(22,101,52,0.30)',  f1: '#22c55e', f2: '#14532d' },
+            { id: 'sunset',   name: 'Sunset',        bg: '#ffedd5', track: '#fff7ed', line: 'rgba(194,65,12,0.30)',  f1: '#fb7185', f2: '#7c2d12' },
+            { id: 'ocean',    name: 'Ocean',         bg: '#dbeafe', track: '#eff6ff', line: 'rgba(30,64,175,0.28)',  f1: '#38bdf8', f2: '#1e3a8a' },
+            { id: 'neon',     name: 'Neon Night',    bg: '#020617', track: '#0f172a', line: 'rgba(34,211,238,0.45)', f1: '#22d3ee', f2: '#0e7490', glow: true }
+        ];
+
+        (function injectBoardThemeCss() {
+            const css = BOARD_THEMES.filter(t => t.id !== 'classic').map(t => `
+                .ludo-board-wrapper[data-board="${t.id}"]{background:${t.bg};box-shadow:0 20px 50px rgba(0,0,0,.6),0 0 0 6px ${t.f1},0 0 0 10px ${t.f2}${t.glow ? ',0 0 40px 8px rgba(34,211,238,.35)' : ''}}
+                .ludo-board-wrapper[data-board="${t.id}"] .cell:not(.cell-red):not(.cell-green):not(.cell-yellow):not(.cell-blue){background-color:${t.track};border-color:${t.line}}
+            `).join('\n');
+            const st = document.createElement('style'); st.id = 'board-theme-css'; st.textContent = css;
+            document.head.appendChild(st);
+        })();
+
+        function applyBoardTheme() {
+            const id = BOARD_THEMES.some(t => t.id === playerProfile.board) ? playerProfile.board : 'classic';
+            const w = document.querySelector('.ludo-board-wrapper');
+            if (w) w.dataset.board = id;
+            renderInventory();
+        }
+        window.applyBoardTheme = applyBoardTheme;
+
+        function previewHtml(t) {
+            let cells = '';
+            const pal = ['#e63946', '#f4b400', '#2a9d4f', '#2563eb'];
+            for (let i = 0; i < 24; i++) {
+                const col = (i === 8) ? pal[0] : (i === 11) ? pal[1] : (i === 12) ? pal[2] : (i === 15) ? pal[3] : t.track;
+                cells += `<div style="background:${col};border:1px solid ${t.line}"></div>`;
+            }
+            return `<div class="inv-prev" style="background:${t.bg};box-shadow:0 0 0 3px ${t.f1},0 0 0 5px ${t.f2}">${cells}</div>`;
+        }
+
+        function renderInventory() {
+            const grid = document.getElementById('inventory-grid'); if (!grid) return;
+            const cur = BOARD_THEMES.some(t => t.id === playerProfile.board) ? playerProfile.board : 'classic';
+            grid.innerHTML = BOARD_THEMES.map(t => `
+                <div class="inv-card ${t.id === cur ? 'equipped' : ''}">
+                    ${previewHtml(t)}
+                    <div class="text-[11px] font-black text-amber-100 truncate">${t.name}</div>
+                    <button data-board-id="${t.id}" class="mt-1 w-full py-1 rounded-lg text-[10px] font-extrabold ${t.id === cur ? 'bg-amber-500 text-slate-950' : 'bg-slate-700 text-slate-100 border border-slate-500'}">${t.id === cur ? '✓ Equipped' : 'Equip'}</button>
+                </div>`).join('');
+        }
+        window.renderInventory = renderInventory;
+
+        document.getElementById('inventory-grid').addEventListener('click', (e) => {
+            const b = e.target.closest('[data-board-id]'); if (!b) return;
+            playerProfile.board = b.dataset.boardId;
+            saveProfile();
+            applyBoardTheme();
+        });
+        document.getElementById('nav-home').addEventListener('click', () => { resetOnline(); showHomeView('main'); });
+        document.getElementById('nav-inventory').addEventListener('click', () => showHomeView('inventory'));
+
         // Initial render
         loadSavedProfile();
+        applyBoardTheme();
         Social.init().then(() => Push.resume());
         Push.ui();
         buildBoardGrid();
