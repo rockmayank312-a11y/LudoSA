@@ -1059,6 +1059,7 @@
         <div class="w-full max-w-xs bg-slate-900 border border-slate-600 rounded-2xl p-4">
             <input id="master-user" type="text" placeholder="Username" autocomplete="off" class="w-full mb-2 px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-sm text-white">
             <input id="master-pass" type="password" placeholder="Password" autocomplete="off" class="w-full mb-3 px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-sm text-white">
+            <div id="master-msg" class="hidden mb-2 text-[11px] font-bold text-rose-300 text-center"></div>
             <div class="flex gap-2">
                 <button id="master-login-btn" class="flex-1 py-2 rounded-lg bg-blue-600 text-sm font-bold">Login</button>
                 <button id="master-cancel-btn" class="flex-1 py-2 rounded-lg bg-slate-700 text-sm font-bold">Cancel</button>
@@ -1581,6 +1582,7 @@
 
         const PROFILE_LS_KEY = 'ludoUserProfile';
         function persistLocal() {
+            if (window.__secondaryTab) return true;    // a secondary tab must not overwrite the main tab's saved profile
             try { localStorage.setItem(PROFILE_LS_KEY, JSON.stringify(playerProfile)); return true; }
             catch (e) {
                 try {
@@ -2041,13 +2043,20 @@
            ========================================================================= */
         function startGame() {
             state.activeColors = getColorsForCount(setupCount);
+            // Fresh match: never carry anything over from a previous one (stale `kicked` used to remove players instantly)
+            state.kicked = [];
+            state.endReason = '';
+            state.rollEndsAt = 0;
+            state.names = state.names || {};
+            online.landedRollId = null;
+            online.pendingRollAt = 0;
             if (online.mode) {
                 state.activeColors.forEach(c => { playerRoles[c] = 'human'; });
                 if (online.myColor) playerRoles[online.myColor] = 'human';
                 online.misses = {};
                 resetTurnTimer();
                 startTimerLoop();
-                syncState();
+                // NOTE: state is published by renderTokens() below, AFTER it has been reset (not the previous match's leftovers)
             }
             state.turnIdx = 0;
             state.diceValue = 1;
@@ -2751,21 +2760,7 @@
             const title = document.querySelector('header h1');
             let taps = 0, tapTimer = null;
 
-            function openModal() {
-                // If in an online room, check if someone is already logged in as Master
-                if (online.mode && db && online.roomCode) {
-                    db.ref('rooms/' + online.roomCode + '/masterOwner').once('value').then(snap => {
-                        const owner = snap.val();
-                        if (owner && owner !== online.token) {
-                            // Another player already locked master: silently reject & do not open
-                            return;
-                        }
-                        showModal();
-                    }).catch(() => showModal());
-                    return;
-                }
-                showModal();
-            }
+            function openModal() { showModal(); }
 
             function showModal() {
                 modal.classList.remove('hidden');
@@ -2781,6 +2776,14 @@
                 const pInput = document.getElementById('master-pass');
                 if (uInput) uInput.value = '';
                 if (pInput) pInput.value = '';
+                setMsg('');
+            }
+
+            function setMsg(t) {
+                const el = document.getElementById('master-msg');
+                if (!el) return;
+                el.textContent = t || '';
+                el.classList.toggle('hidden', !t);
             }
 
             function logout() {
@@ -2807,30 +2810,45 @@
                 }
             });
 
+            function enableMaster() {
+                masterMode = true;
+                wrap.classList.remove('hidden');
+                closeModal();
+            }
+
+            // Online: one Master per room. A claim left behind by someone who is gone must not lock the room forever.
+            async function claimOnlineMaster() {
+                const code = online.roomCode, mRef = db.ref('rooms/' + code + '/masterOwner');
+                try {
+                    const owner = (await mRef.once('value')).val();
+                    if (owner && owner !== online.token) {
+                        const seatSnap = await db.ref('rooms/' + code + '/seats').once('value');
+                        const seats = seatSnap.val() || {};
+                        const ownerSeat = seats[owner] || Object.values(seats).find(s => s && s.token === owner);
+                        const alive = ownerSeat && ownerSeat.online === true && !ownerSeat.left && !ownerSeat.kicked;
+                        if (alive) { setMsg('Another player is already Master in this room.'); return; }
+                        await mRef.set(online.token);                       // stale claim: take it over
+                    } else {
+                        const res = await mRef.transaction(cur => (!cur || cur === online.token) ? online.token : undefined);
+                        if (!res.committed) { setMsg('Another player is already Master in this room.'); return; }
+                    }
+                    mRef.onDisconnect().remove();
+                    enableMaster();
+                } catch (e) {
+                    const code2 = String((e && (e.code || e.message)) || '').toLowerCase();
+                    setMsg(code2.includes('permission')
+                        ? 'Server blocked it: allow the "masterOwner" path under rooms/$room in the database rules.'
+                        : 'Could not reach the server — check your connection and try again.');
+                }
+            }
+
             document.getElementById('master-login-btn').addEventListener('click', () => {
                 const u = document.getElementById('master-user').value.trim();
                 const p = document.getElementById('master-pass').value.trim();
-
-                if (u === MASTER_USER && p === MASTER_PASS) {
-                    if (online.mode && db && online.roomCode) {
-                        const mRef = db.ref('rooms/' + online.roomCode + '/masterOwner');
-                        mRef.transaction(current => {
-                            if (!current || current === online.token) return online.token;
-                            return; // Transaction abort if another player already claimed master
-                        }, (error, committed) => {
-                            if (committed) {
-                                masterMode = true;
-                                wrap.classList.remove('hidden');
-                                mRef.onDisconnect().remove();
-                            }
-                            closeModal();
-                        });
-                        return;
-                    }
-                    masterMode = true;
-                    wrap.classList.remove('hidden');
-                }
-                closeModal();
+                if (!(u === MASTER_USER && p === MASTER_PASS)) { setMsg('Invalid login.'); return; }
+                setMsg('');
+                if (online.mode && db && online.roomCode) { claimOnlineMaster(); return; }
+                enableMaster();
             });
 
             document.getElementById('master-cancel-btn').addEventListener('click', closeModal);
@@ -2854,14 +2872,43 @@
         const FORFEIT_GRACE_MS = 60000;           // server-stamped reconnect window (also enforced by Cloud Function + DB rules)
         const REJOIN_MS = FORFEIT_GRACE_MS;
 
+        // Identity per player. Two tabs of the same browser used to share one token (= one seat), so the second
+        // tab hijacked or collided with the first. A tab that sees another live tab now gets its own identity.
         function getToken() {
-            let t = null;
-            try { t = localStorage.getItem('ludoPlayerToken'); } catch (e) {}
-            if (!t) {
-                t = 'p' + Math.random().toString(36).slice(2, 10);
-                try { localStorage.setItem('ludoPlayerToken', t); } catch (e) {}
+            let base = null;
+            try { base = localStorage.getItem('ludoPlayerToken'); } catch (e) {}
+            if (!base) {
+                base = 'p' + Math.random().toString(36).slice(2, 10);
+                try { localStorage.setItem('ludoPlayerToken', base); } catch (e) {}
             }
-            return t;
+            let tabId = null, reg = {};
+            try {
+                tabId = sessionStorage.getItem('ludoTabId');
+                if (!tabId) { tabId = 't' + Math.random().toString(36).slice(2, 8); sessionStorage.setItem('ludoTabId', tabId); }
+                reg = JSON.parse(localStorage.getItem('ludoTabs') || '{}');
+            } catch (e) { return base; }
+            const now = Date.now(), ALIVE_MS = 4000;
+            const otherAlive = Object.keys(reg).some(id => id !== tabId && now - reg[id] < ALIVE_MS);
+            const beat = () => {
+                try {
+                    const r = JSON.parse(localStorage.getItem('ludoTabs') || '{}'), t = Date.now();
+                    Object.keys(r).forEach(id => { if (t - r[id] > 15000) delete r[id]; });
+                    r[tabId] = t; localStorage.setItem('ludoTabs', JSON.stringify(r));
+                } catch (e) {}
+            };
+            beat(); setInterval(beat, 1000);
+            window.addEventListener('pagehide', () => {
+                try { const r = JSON.parse(localStorage.getItem('ludoTabs') || '{}'); delete r[tabId]; localStorage.setItem('ludoTabs', JSON.stringify(r)); } catch (e) {}
+            });
+            if (otherAlive) {
+                window.__secondaryTab = true;
+                let t = null;
+                try { t = sessionStorage.getItem('ludoTabToken'); } catch (e) {}
+                if (!t) { t = base + '_' + Math.random().toString(36).slice(2, 6); try { sessionStorage.setItem('ludoTabToken', t); } catch (e) {} }
+                return t;
+            }
+            try { sessionStorage.removeItem('ludoTabToken'); } catch (e) {}
+            return base;
         }
         online.token = getToken();
 
@@ -2913,7 +2960,7 @@
         }
 
         function applyState(sn) {
-            if (!sn) return;
+            if (!sn || !online.mode || !online.roomCode) return;     // ignore late events from a room we already left
             if (sn.phase !== 'IDLE') online.pendingRollAt = 0;
             if (online.pendingRollAt && Date.now() - online.pendingRollAt < 5000 && sn.phase === 'IDLE') return;
             state.tokens = sn.tokens || {};
@@ -2950,10 +2997,12 @@
                 document.getElementById('role-' + c).textContent = cardLabel;
                 document.getElementById('rank-' + c).textContent = (sn.ranks && sn.ranks[c]) || '';
             });
-            if (state.kicked.includes(online.myColor)) {
+            // Only treat as removed when the state is self-consistent: kicked AND no longer an active player
+            if (state.kicked.includes(online.myColor) && !state.activeColors.includes(online.myColor)) {
                 showKickedNotice();
                 return;
             }
+            if (state.kicked.includes(online.myColor)) state.kicked = state.kicked.filter(c => c !== online.myColor);
             document.getElementById('setup-modal').classList.add('hidden');
             const cubeEl = document.getElementById('dice-cube');
             if (cubeEl) {
@@ -3001,6 +3050,10 @@
         }
 
         function resetOnline() {
+            (online.refs || []).forEach(([r, ev, cb]) => { try { r.off(ev, cb); } catch (e) {} });   // detach every room listener
+            online.refs = [];
+            online.landedRollId = null; online.pendingRollAt = 0;
+            clearTimeout(online.hostGrace); online.hostGrace = null;
             if (online.connRef && online.connCb) { online.connRef.off('value', online.connCb); }
             online.connRef = null; online.connCb = null;
             Object.values(online.grace || {}).forEach(clearTimeout); online.grace = {};
@@ -3026,9 +3079,16 @@
         }
 
         /* ---------- HOST ---------- */
+        function freshMatchState() {
+            state.kicked = []; state.endReason = ''; state.winners = []; state.phase = 'IDLE';
+            state.tokens = {}; state.turnIdx = 0; state.rollEndsAt = 0; state.names = {};
+            online.result = null;
+        }
+
         function hostRoom() {
             if (!initFirebase()) return;
             resetOnline();
+            freshMatchState();
             const code = makeCode();
             const colors = getColorsForCount(onlineCount);
             online.roomCode = code;
@@ -3054,8 +3114,16 @@
             }).catch(() => setNetStatus('Write denied'));
         }
 
+        function listenRoom(path, event, cb) {
+            const code = online.roomCode;
+            const wrapped = (s) => { if (!online.mode || online.roomCode !== code) return; cb(s); };   // drop events from other rooms
+            const ref = roomRef(path);
+            ref.on(event, wrapped);
+            (online.refs = online.refs || []).push([ref, event, wrapped]);
+        }
+
         function watchSeats() {
-            roomRef('seats').on('value', (snap) => {
+            listenRoom('seats', 'value', (snap) => {
                 const seats = snap.val() || {};
                 online.seats = seats;
                 const list = Object.values(seats);
@@ -3068,7 +3136,7 @@
         }
 
         function listenActions() {
-            roomRef('actions').on('child_added', (snap) => {
+            listenRoom('actions', 'child_added', (snap) => {
                 const msg = snap.val();
                 snap.ref.remove();
                 if (!msg || !online.isHost) return;
@@ -3272,6 +3340,7 @@
                     if (!v.ok) { setNetStatus(v.msg || 'Cannot rejoin this match'); clearSession(); return; }
                     if (room.hostToken && room.hostToken === online.token) return hostRejoin(raw, room);
                 } else if (room.started) { setNetStatus('That match has already started'); return; }
+                if (!mine) freshMatchState();
                 if (!mine && Object.keys(seats).length >= room.count) { setNetStatus('Room is full'); return; }
                 online.roomCode = raw;
                 online.isHost = false;
@@ -3292,15 +3361,15 @@
                 document.getElementById('lobby-players').textContent = 'You are ' + COLOR_META[online.myColor].label;
                 setNetStatus('Room ' + raw);
 
-                db.ref('rooms/' + raw + '/started').on('value', (s) => {
+                listenRoom('started', 'value', (s) => {
                     if (s.val() === true && state.phase === 'IDLE' && !state.activeColors.length) {
                         startGame();
                     }
                 });
-                db.ref('rooms/' + raw + '/state').on('value', (s) => {
+                listenRoom('state', 'value', (s) => {
                     if (s.val()) applyState(s.val());
                 });
-                db.ref('rooms/' + raw + '/seats').on('value', (s) => {
+                listenRoom('seats', 'value', (s) => {
                     online.seats = s.val() || {};
                     checkHostGone(online.seats);
                 });
@@ -3395,7 +3464,7 @@
 
 
         /* ---------- Rejoin: dropped connection vs intentional leave ---------- */
-        const SESSION_KEY = 'ludoActiveRoom';
+        const SESSION_KEY = 'ludoActiveRoom' + (window.__secondaryTab ? '_' + online.token : '');
         function saveSession() {
             try { localStorage.setItem(SESSION_KEY, JSON.stringify({ code: online.roomCode, color: online.myColor, host: !!online.isHost, at: Date.now() })); } catch (e) {}
         }
@@ -3671,6 +3740,8 @@
             state.phase = 'IDLE';
             state.tokens = {};
             state.winners = [];
+            state.kicked = [];
+            state.endReason = '';
             state.activeColors = ['red', 'green', 'yellow', 'blue'];
             document.getElementById('win-modal').classList.add('hidden');
             document.getElementById('win-modal').classList.remove('flex');
@@ -3680,6 +3751,9 @@
         }
         document.getElementById('exit-btn').addEventListener('click', () => {
             const em = document.getElementById('exit-modal');
+            const ttl = document.querySelector('#exit-modal p.text-sm'); if (ttl) ttl.textContent = 'Leave the match?';
+            const cbtn = document.getElementById('exit-confirm-btn'); if (cbtn) cbtn.textContent = 'Exit';
+            const xbtn = document.getElementById('exit-cancel-btn'); if (xbtn) xbtn.classList.remove('hidden');
             const sub = document.querySelector('#exit-modal p.text-\\[11px\\]');
             if (sub) sub.textContent = matchRunning() ? 'Leaving now forfeits the match — the other player wins.' : 'Online players will be disconnected.';
             em.classList.remove('hidden'); em.classList.add('flex');
@@ -3751,7 +3825,7 @@
                     const t = snap.val();
                     if (t && t !== online.token) playerProfile.fid = genFid(); else break;
                 }
-                try { localStorage.setItem('ludoUserProfile', JSON.stringify(playerProfile)); } catch (e) {}
+                if (!window.__secondaryTab) { try { localStorage.setItem('ludoUserProfile', JSON.stringify(playerProfile)); } catch (e) {} }
             }
             function syncProfile() {
                 if (!S.ready || !db) return Promise.resolve();
