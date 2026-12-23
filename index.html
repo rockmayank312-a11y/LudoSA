@@ -1078,6 +1078,21 @@
         </div>
     </div>
 
+
+    <!-- Rejoin Match Modal -->
+    <div id="rejoin-modal" class="fixed inset-0 z-[130] bg-slate-950/90 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="w-full max-w-xs bg-gradient-to-b from-slate-800 to-slate-900 border-2 border-amber-400 rounded-3xl p-5 text-center shadow-2xl">
+            <div class="text-4xl mb-1">🔌</div>
+            <h3 class="text-base font-black text-amber-300 mb-1">You were disconnected</h3>
+            <p class="text-xs text-slate-300">Your match in room <span id="rejoin-room" class="font-black text-amber-200 tracking-widest">-----</span> is still running.</p>
+            <p id="rejoin-count" class="text-[11px] font-bold text-emerald-300 mt-1 mb-3"></p>
+            <button id="rejoin-go-btn" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 text-white font-black text-sm shadow border-b-4 border-emerald-800 active:translate-y-0.5">Rejoin match</button>
+            <button id="rejoin-leave-btn" class="w-full mt-2 py-2 rounded-xl bg-slate-700 border border-slate-500 text-slate-200 font-bold text-xs">Leave for good</button>
+            <p class="text-[10px] text-slate-400 mt-2">Leaving counts as a forfeit and can’t be undone.</p>
+        </div>
+    </div>
+    <div id="conn-banner" class="hidden fixed top-0 inset-x-0 z-[125] bg-amber-500 text-slate-950 text-[11px] font-extrabold text-center py-1 shadow-lg">⚠ Connection lost — reconnecting… you can rejoin within 60s</div>
+
     <!-- Profile / Statistics Modal -->
     <div id="profile-modal" class="fixed inset-0 z-[85] bg-slate-950/90 backdrop-blur-md hidden items-start justify-center p-3 overflow-y-auto">
         <div class="w-full max-w-sm relative my-auto pt-5">
@@ -1973,7 +1988,7 @@
 
         document.querySelectorAll('.btn-back-home').forEach(b => {
             b.addEventListener('click', () => {
-                resetOnline();
+                leaveLobbyThenReset();
                 showHomeView('main');
             });
         });
@@ -2529,6 +2544,7 @@
 
         function showLeaderboard() {
             state.phase = 'GAMEOVER';
+            clearSession();
             recordMatchResult();
             (function () {
                 const s = getStats(), me = myStatColor();
@@ -2835,7 +2851,8 @@
         let onlineCount = 4;
         const TURN_MS = 30000;
         const MAX_MISSES = 8;
-        const FORFEIT_GRACE_MS = 20000;
+        const FORFEIT_GRACE_MS = 60000;           // server-stamped reconnect window (also enforced by Cloud Function + DB rules)
+        const REJOIN_MS = FORFEIT_GRACE_MS;
 
         function getToken() {
             let t = null;
@@ -3033,6 +3050,7 @@
                 listenActions();
                 setupChat();
                 armPresence();
+                saveSession();
             }).catch(() => setNetStatus('Write denied'));
         }
 
@@ -3244,11 +3262,16 @@
             const raw = document.getElementById('room-code-input').value.trim().toUpperCase();
             if (!raw) { setNetStatus('Enter a code'); return; }
             setNetStatus('Connecting...');
-            db.ref('rooms/' + raw).once('value').then((snap) => {
+            return db.ref('rooms/' + raw).once('value').then((snap) => {
                 const room = snap.val();
                 if (!room) { setNetStatus('Room not found'); return; }
                 const seats = room.seats || {};
                 const mine = seats[online.token];
+                if (mine) {
+                    const v = rejoinVerdict(room);
+                    if (!v.ok) { setNetStatus(v.msg || 'Cannot rejoin this match'); clearSession(); return; }
+                    if (room.hostToken && room.hostToken === online.token) return hostRejoin(raw, room);
+                } else if (room.started) { setNetStatus('That match has already started'); return; }
                 if (!mine && Object.keys(seats).length >= room.count) { setNetStatus('Room is full'); return; }
                 online.roomCode = raw;
                 online.isHost = false;
@@ -3258,7 +3281,10 @@
                 online.mode = true;
 
                 const myRef = db.ref('rooms/' + raw + '/seats/' + online.token);
-                myRef.set({ token: online.token, color: online.myColor, name: playerProfile.name, avatar: playerProfile.avatar, online: true, joinedAt: Date.now() });
+                if (mine) myRef.update({ online: true, offlineAt: null, name: playerProfile.name, avatar: playerProfile.avatar });   // keep left/kicked flags intact
+                else myRef.set({ token: online.token, color: online.myColor, name: playerProfile.name, avatar: playerProfile.avatar, online: true, joinedAt: Date.now() });
+                online.hostToken = room.hostToken || null;
+                saveSession();
 
                 setOnlineCount(room.count);
                 document.getElementById('lobby-box').classList.remove('hidden');
@@ -3280,6 +3306,7 @@
                 });
                 setupChat();
                 armPresence();
+                if (mine && room.started) { resetTurnTimer(); startTimerLoop(); }   // rejoining a running match
             }).catch(() => setNetStatus('Connection error'));
         }
 
@@ -3366,16 +3393,157 @@
                 state.phase !== 'GAMEOVER';
         }
 
+
+        /* ---------- Rejoin: dropped connection vs intentional leave ---------- */
+        const SESSION_KEY = 'ludoActiveRoom';
+        function saveSession() {
+            try { localStorage.setItem(SESSION_KEY, JSON.stringify({ code: online.roomCode, color: online.myColor, host: !!online.isHost, at: Date.now() })); } catch (e) {}
+        }
+        function clearSession() { try { localStorage.removeItem(SESSION_KEY); } catch (e) {} }
+        function readSession() { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { return null; } }
+        function rejoinNotice(msg) {
+            if (!msg) return;
+            if (window.__Social && window.__Social.notify) window.__Social.notify(msg); else setNetStatus(msg);
+        }
+
+        // Decides from SERVER data only whether this device's seat may come back.
+        // left = intentional exit (never rejoinable). offline-without-left = dropped connection (rejoinable until the window closes).
+        function rejoinVerdict(room) {
+            if (!room) return { ok: false, msg: 'That match no longer exists.' };
+            const seat = (room.seats || {})[online.token];
+            if (!seat) return { ok: false, msg: '' };
+            if (seat.left) return { ok: false, msg: 'You left that match, so it can’t be rejoined.' };
+            if (seat.kicked || seat.expired) return { ok: false, msg: 'You were removed from that match.' };
+            if (room.state && room.state.phase === 'GAMEOVER') return { ok: false, msg: 'That match has already finished.' };
+            let deadline = null;
+            if (seat.online !== true && seat.offlineAt) {
+                deadline = seat.offlineAt + REJOIN_MS;
+                if (serverNow() >= deadline) return { ok: false, msg: 'The reconnect window for that match has closed.' };
+            }
+            return { ok: true, deadline, started: !!room.started };
+        }
+
+        let rejoinTimer = null;
+        function hideRejoinModal() {
+            clearInterval(rejoinTimer); rejoinTimer = null;
+            const m = document.getElementById('rejoin-modal');
+            if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+        }
+        function showRejoinModal(code, v) {
+            const m = document.getElementById('rejoin-modal'); if (!m) return;
+            document.getElementById('rejoin-room').textContent = code;
+            const cd = document.getElementById('rejoin-count');
+            const tick = () => {
+                if (!v.deadline) { cd.textContent = ''; return; }
+                const s = Math.max(0, Math.ceil((v.deadline - serverNow()) / 1000));
+                cd.textContent = s + 's left to rejoin';
+                if (s <= 0) { hideRejoinModal(); clearSession(); rejoinNotice('The reconnect window closed.'); }
+            };
+            tick(); clearInterval(rejoinTimer); rejoinTimer = setInterval(tick, 1000);
+            m.classList.remove('hidden'); m.classList.add('flex');
+            m.dataset.code = code;
+        }
+
+        let _rejoinChecking = false;
+        async function checkRejoin() {
+            if (_rejoinChecking || online.mode) return;
+            const sess = readSession(); if (!sess || !sess.code) return;
+            if (!initFirebase() || !db) return;
+            _rejoinChecking = true;
+            try {
+                const room = (await db.ref('rooms/' + sess.code).once('value')).val();
+                const v = rejoinVerdict(room);
+                if (!v.ok) { clearSession(); hideRejoinModal(); rejoinNotice(v.msg); return; }
+                showRejoinModal(sess.code, v);
+            } catch (e) { /* offline: try again when the connection returns */ }
+            finally { _rejoinChecking = false; }
+        }
+
+        function rejoinMatch(code) {
+            hideRejoinModal();
+            showHomeView('online');
+            document.getElementById('setup-modal').classList.remove('hidden');
+            document.getElementById('room-code-input').value = code;
+            joinRoom();
+        }
+
+        // Player chooses "Leave for good" on the rejoin prompt — recorded as an intentional leave
+        async function leaveForGood() {
+            const code = (document.getElementById('rejoin-modal').dataset.code || '').toUpperCase();
+            hideRejoinModal(); clearSession();
+            if (!code || !db) return;
+            try { await db.ref('rooms/' + code + '/seats/' + online.token).update({ left: true, online: false, offlineAt: firebase.database.ServerValue.TIMESTAMP }); } catch (e) {}
+            rejoinNotice('You left the match.');
+        }
+
+        async function hostRejoin(code, room) {
+            online.roomCode = code; online.isHost = true; online.hostToken = online.token;
+            online.count = room.count; onlineCount = room.count; setupCount = room.count;
+            online.myColor = (room.seats[online.token] || {}).color || getColorsForCount(room.count)[0];
+            online.mode = true; online.seats = room.seats || {};
+            await roomRef('seats/' + online.token).update({ online: true, offlineAt: null, name: playerProfile.name, avatar: playerProfile.avatar });
+            saveSession();
+            setOnlineCount(room.count);
+            document.getElementById('lobby-box').classList.remove('hidden');
+            document.getElementById('lobby-code').textContent = code;
+            setNetStatus('Hosting · resumed');
+            watchSeats(); listenActions(); setupChat(); armPresence();
+            if (room.started && room.state) {
+                applyState(room.state);
+                state.activeColors.forEach(c => { playerRoles[c] = 'human'; });
+                if (state.phase === 'ROLLING' || state.phase === 'MOVING') state.phase = 'IDLE';   // in-flight timers died with the old page
+                online.misses = room.state.misses || {};
+                resetTurnTimer(); startTimerLoop();
+                renderTokens(state.phase === 'SELECTING'); updateTurnUI(); syncState();
+            }
+        }
+
+        // Leaving a lobby on purpose frees the seat (or closes the room) instead of leaving a ghost behind
+        function leaveLobbyThenReset() {
+            if (online.mode && online.roomCode && db && !matchRunning()) {
+                try {
+                    if (online.isHost) db.ref('rooms/' + online.roomCode).remove();
+                    else db.ref('rooms/' + online.roomCode + '/seats/' + online.token).remove();
+                } catch (e) {}
+            }
+            clearSession();
+            resetOnline();
+        }
+
+        function setConnBanner(ok) {
+            const b = document.getElementById('conn-banner'); if (!b) return;
+            b.classList.toggle('hidden', ok || !online.mode);
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) return;
+            try { if (db) firebase.database().goOnline(); } catch (e) {}
+            if (!online.mode) checkRejoin();
+        });
+        window.addEventListener('online', () => { try { if (db) firebase.database().goOnline(); } catch (e) {} if (!online.mode) checkRejoin(); });
+        document.getElementById('rejoin-go-btn').addEventListener('click', () => rejoinMatch(document.getElementById('rejoin-modal').dataset.code));
+        document.getElementById('rejoin-leave-btn').addEventListener('click', leaveForGood);
+
         // Re-arms presence on every (re)connect so a dropped player is flagged offline server-side
         function armPresence() {
             if (!db) return;
             if (online.connRef && online.connCb) online.connRef.off('value', online.connCb);
             online.connRef = db.ref('.info/connected');
             online.connCb = (s) => {
+                setConnBanner(s.val() === true);
                 if (s.val() !== true || !online.mode || !online.roomCode) return;
                 const ref = roomRef('seats/' + online.token);
-                ref.onDisconnect().update({ online: false, offlineAt: firebase.database.ServerValue.TIMESTAMP })
-                    .then(() => ref.update({ online: true, offlineAt: null }));
+                ref.onDisconnect().update({ online: false, offlineAt: firebase.database.ServerValue.TIMESTAMP }).then(() => {
+                    // Only come back online if the SERVER says this seat is still valid (never after an intentional leave / expiry)
+                    return ref.once('value').then((snap) => {
+                        const v = snap.val();
+                        if (!v || v.left || v.kicked || v.expired) return;
+                        if (v.online !== true && v.offlineAt && serverNow() - v.offlineAt > REJOIN_MS) {
+                            clearSession(); rejoinNotice('Reconnect window closed — you were removed from the match.');
+                            return;
+                        }
+                        return ref.update({ online: true, offlineAt: null });
+                    });
+                });
             };
             online.connRef.on('value', online.connCb);
         }
@@ -3474,9 +3642,11 @@
                 }
             }
             try { await roomRef('seats/' + online.token).update({ left: true, online: false, offlineAt: firebase.database.ServerValue.TIMESTAMP }); } catch (e) {}
+            clearSession();     // intentional exit: this device can never rejoin
         }
 
         function showKickedNotice() {
+            clearSession();
             const el = document.getElementById('exit-modal');
             document.querySelector('#exit-modal p.text-sm').textContent = 'You were removed';
             document.querySelector('#exit-modal p.text-\\[11px\\]').textContent = (state.endReason === 'timeout' || !state.endReason) ? 'You missed 8 turns in a row.' : 'You are no longer part of this match.';
@@ -3494,6 +3664,7 @@
 
         /* In-game exit */
         function exitMatch() {
+            clearSession();
             const em = document.getElementById('exit-modal');
             em.classList.add('hidden'); em.classList.remove('flex');
             resetOnline();
@@ -4323,13 +4494,14 @@
             saveProfile();
             applyBoardTheme();
         });
-        document.getElementById('nav-home').addEventListener('click', () => { resetOnline(); showHomeView('main'); });
+        document.getElementById('nav-home').addEventListener('click', () => { leaveLobbyThenReset(); showHomeView('main'); });
         document.getElementById('nav-inventory').addEventListener('click', () => showHomeView('inventory'));
 
         // Initial render
         loadSavedProfile();
         applyBoardTheme();
         Social.init().then(() => Push.resume());
+        setTimeout(checkRejoin, 900);
         Push.ui();
         buildBoardGrid();
         renderSetupConfig();
