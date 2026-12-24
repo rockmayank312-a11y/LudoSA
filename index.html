@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>LudoSA</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -614,36 +614,107 @@
         .inv-card{border-radius:16px;padding:8px;background:rgba(15,23,42,.85);border:2px solid #334155;text-align:center}
         .inv-card.equipped{border-color:#f59e0b;box-shadow:0 0 14px rgba(245,158,11,.35)}
         .inv-prev{position:relative;height:74px;border-radius:10px;overflow:hidden;margin-bottom:6px;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(4,1fr)}
+
+        /* ===== Home screen ambient layer (decorative only; the menu panel above it never moves) ===== */
+        :root { --c-bg:#26160D; --c-gold:#D4A446; --c-glow:#F2C96B; }
+        #setup-modal { background: radial-gradient(ellipse 90% 60% at 50% 18%, #3d2414 0%, #26160D 52%, #170c06 100%);
+            padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom));
+            padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+        #setup-modal > .royal-wood-frame { z-index: 2; border-color: var(--c-gold);
+            box-shadow: 0 24px 70px rgba(0,0,0,.85), 0 0 0 1px rgba(242,201,107,.35), 0 0 34px rgba(242,201,107,.28), inset 0 0 0 2px rgba(212,164,70,.55), inset 0 0 0 6px rgba(69,26,3,.9); }
+        #home-ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; contain: strict;
+            --u: min(1vw, 0.5625dvh); }
+        .amb-rays { position:absolute; left:-20%; top:-12%; width:90%; height:60%;
+            background: conic-gradient(from 200deg at 20% 20%, rgba(242,201,107,.0) 0deg, rgba(242,201,107,.20) 18deg, rgba(242,201,107,0) 38deg, rgba(242,201,107,.12) 55deg, rgba(242,201,107,0) 75deg);
+            animation: ambRays 11s ease-in-out infinite alternate; will-change: opacity; }
+        .amb-frame { position:absolute; inset: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 8px);
+            border: 2px solid var(--c-gold); border-radius: 10px; box-shadow: inset 0 0 0 4px rgba(38,22,13,.9), inset 0 0 0 5px rgba(212,164,70,.55), 0 0 14px rgba(242,201,107,.35); }
+        .amb-frame > svg { position:absolute; width: clamp(54px, 15vw, 96px); height:auto; color: var(--c-gold); }
+        .amb-frame .c-tl { left:-3px; top:-3px; } .amb-frame .c-tr { right:-3px; top:-3px; transform: scaleX(-1); }
+        .amb-frame .c-bl { left:-3px; bottom:-3px; transform: scaleY(-1); } .amb-frame .c-br { right:-3px; bottom:-3px; transform: scale(-1,-1); }
+        .amb-frame .e-t, .amb-frame .e-b { left:50%; width: clamp(120px, 34vw, 210px); margin-left: calc(clamp(120px, 34vw, 210px) / -2); }
+        .amb-frame .e-t { top:-9px; } .amb-frame .e-b { bottom:-9px; transform: scaleY(-1); }
+        .amb-frame .e-l, .amb-frame .e-r { top:50%; width: clamp(110px, 30vw, 180px); }
+        .amb-frame .e-l { left: calc(clamp(110px, 30vw, 180px) / -2 + 1px); transform: translateY(-50%) rotate(-90deg); }
+        .amb-frame .e-r { right: calc(clamp(110px, 30vw, 180px) / -2 + 1px); transform: translateY(-50%) rotate(90deg); }
+
+        .amb { position:absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: calc(var(--w) * var(--u)); transform: translate(-50%,-50%); }
+        .amb-drift { position:relative; perspective: 700px; animation: ambDrift var(--dur,20s) ease-in-out var(--delay,0s) infinite alternate; will-change: transform; }
+        .amb-in { position:relative; transform-style: preserve-3d; will-change: transform; }
+        .amb-in > svg { display:block; width:100%; height:auto; }
+        .amb-halo { position:absolute; left:50%; top:50%; width:170%; aspect-ratio:1; margin:0; transform: translate(-50%,-50%);
+            background: radial-gradient(circle, rgba(242,201,107,.55) 0%, rgba(242,201,107,.18) 38%, rgba(242,201,107,0) 68%);
+            animation: ambHalo var(--hd,6s) ease-in-out var(--delay,0s) infinite alternate; will-change: opacity; }
+        .amb-bokeh { position:absolute; left:calc(var(--x)*1%); top:calc(var(--y)*1%); width:calc(var(--w)*var(--u)); aspect-ratio:1; transform:translate(-50%,-50%); border-radius:50%;
+            background: radial-gradient(circle, var(--k) 0%, transparent 70%); opacity:.45; animation: ambHalo 7s ease-in-out var(--delay,0s) infinite alternate; will-change: opacity; }
+        .sway   { animation: ambSway var(--rd,10s) ease-in-out var(--delay,0s) infinite alternate; }
+        .spinY  { animation: ambSpinY var(--rd,26s) linear var(--delay,0s) infinite; }
+        .roll   { animation: ambRoll var(--rd,9s) ease-in-out var(--delay,0s) infinite alternate; }
+        .flip   { animation: ambSpinY var(--rd,14s) linear var(--delay,0s) infinite; }
+        @keyframes ambDrift { from { transform: translate3d(0,0,0); } to { transform: translate3d(var(--dx,8px), var(--dy,12px), 0); } }
+        @keyframes ambSway  { from { transform: rotate(calc(var(--rot,14deg) * -1)); } to { transform: rotate(var(--rot,14deg)); } }
+        @keyframes ambSpinY { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
+        @keyframes ambRoll  { from { transform: translate3d(-14%,0,0) rotate(-80deg); } to { transform: translate3d(14%,0,0) rotate(80deg); } }
+        @keyframes ambHalo  { from { opacity:.25; } to { opacity:.85; } }
+        @keyframes ambRays  { from { opacity:.35; } to { opacity:.8; } }
+        #home-ambient.paused *, #home-ambient.paused { animation-play-state: paused !important; }
+        @media (prefers-reduced-motion: reduce) { #home-ambient *, #home-ambient { animation: none !important; } }
+
+        /* ===== Premium top bar ===== */
+        body[class] { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom));
+            padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+        .game-header { width:100%; max-width:540px; display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 8px; padding:2px; box-sizing:border-box; }
+        .gh-brand { display:flex; align-items:center; gap:8px; min-width:0; flex:1 1 auto; }
+        .gh-logo { width:36px; height:36px; flex:0 0 auto; border-radius:11px; display:flex; align-items:center; justify-content:center;
+            background:linear-gradient(145deg,#4a2b17,#1b0f07); border:1.5px solid #D4A446;
+            box-shadow: inset 0 1px 0 rgba(255,236,170,.35), 0 4px 10px rgba(0,0,0,.45), 0 0 12px rgba(242,201,107,.25); }
+        .gh-logo svg { width:23px; height:auto; display:block; }
+        .gh-titles { min-width:0; }
+        .gh-titles h1 { margin:0; font:800 18px/1.05 'Cinzel','Fredoka',serif; letter-spacing:.05em; white-space:nowrap;
+            background:linear-gradient(180deg,#fff3c4 0%,#F2C96B 45%,#D4A446 100%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+        .gh-titles p { margin:3px 0 0; font-size:10px; font-weight:600; letter-spacing:.02em; color:#c9b08a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .gh-actions { display:flex; align-items:center; gap:6px; flex:0 0 auto; }
+        .gh-pill, .gh-ico { background:linear-gradient(160deg,#3b2314 0%,#1d1109 100%); border:1.5px solid rgba(212,164,70,.75); color:#F2C96B;
+            box-shadow: inset 0 1px 0 rgba(255,236,170,.25), 0 4px 10px rgba(0,0,0,.4); transition: transform .12s ease, border-color .12s ease; -webkit-tap-highlight-color: transparent; }
+        .gh-pill { display:flex; align-items:center; gap:6px; height:36px; padding:0 11px 0 4px; border-radius:18px; font:700 12px/1 'Fredoka','Inter',sans-serif; color:#f6e3b4; max-width:120px; }
+        #header-user-avatar { width:26px; height:26px; flex:0 0 auto; border-radius:50%; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:13px;
+            background:linear-gradient(145deg,#F2C96B,#b97a1e); border:1.5px solid #fff3c4; }
+        #header-user-avatar img { width:100%; height:100%; object-fit:cover; }
+        #header-user-name { max-width:clamp(36px,13vw,66px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .gh-ico { position:relative; flex:0 0 auto; width:clamp(31px,8.6vw,36px); height:clamp(31px,8.6vw,36px); border-radius:11px; display:flex; align-items:center; justify-content:center; padding:0; }
+        .gh-ico svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+        .gh-ico.danger { background:linear-gradient(160deg,#6b1226 0%,#36091a 100%); border-color:#f0788f; color:#ffd5dc; }
+        .gh-ico:active, .gh-pill:active { transform:scale(.93); }
+        .gh-ico .fr-dot { top:-6px; right:-6px; }
+        @media (max-width: 440px) { .gh-titles p { display:none; } }
+        @media (max-width: 372px) { #header-user-name { display:none; } .gh-pill { padding:0 4px; } .gh-titles h1 { font-size:16px; } .gh-actions { gap:5px; } }
+        /* premium line icons for the home bar + nav */
+        .nav-tab .nav-ico { display:flex; align-items:center; justify-content:center; height:24px; font-size:0; }
+        .nav-tab .nav-ico svg, #btn-bell svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+        .nav-tab.active .nav-ico svg { stroke:#F2C96B; filter:drop-shadow(0 0 5px rgba(242,201,107,.55)); }
+        #btn-bell { color:#F2C96B; }
     </style>
 </head>
 <body class="text-white flex flex-col items-center justify-between p-2 sm:p-4">
 
     <!-- Top Header Bar -->
-    <header class="w-full max-w-[540px] flex items-center justify-between mb-2 px-1">
-        <div class="flex items-center gap-2">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg border-2 border-yellow-200">
-                <span class="text-lg">👑</span>
-            </div>
-            <div>
-                <h1 class="text-lg sm:text-xl font-bold tracking-wide text-amber-300 leading-tight drop-shadow">LudoSA</h1>
-                <p id="status-banner" class="text-[11px] sm:text-xs text-blue-200 font-medium">Online Multiplayer Edition</p>
+    <header class="game-header">
+        <div class="gh-brand">
+            <div class="gh-logo"><svg viewBox="0 0 120 92" aria-hidden="true"><defs><linearGradient id="hdrGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".4" stop-color="#F2C96B"/><stop offset=".75" stop-color="#D4A446"/><stop offset="1" stop-color="#8a5a16"/></linearGradient></defs><path d="M8 78L16 24l28 28L60 10l16 42 28-28 8 54z" fill="url(#hdrGold)" stroke="#6b4210" stroke-width="3" stroke-linejoin="round"/><rect x="8" y="76" width="104" height="13" rx="4" fill="url(#hdrGold)" stroke="#6b4210" stroke-width="3"/><circle cx="36" cy="82.5" r="3.6" fill="#d63a3a"/><circle cx="60" cy="82.5" r="4.4" fill="#12a39a"/><circle cx="84" cy="82.5" r="3.6" fill="#d63a3a"/></svg></div>
+            <div class="gh-titles">
+                <h1>LudoSA</h1>
+                <p id="status-banner">Online Multiplayer Edition</p>
             </div>
         </div>
-        <div class="flex items-center gap-1.5 sm:gap-2">
-            <!-- User Profile / Login Pill -->
-            <button id="header-auth-btn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 shadow active:scale-95 transition">
-                <span id="header-user-avatar" class="text-sm">👤</span>
-                <span id="header-user-name" class="max-w-[70px] sm:max-w-[90px] truncate">Guest</span>
+        <div class="gh-actions">
+            <button id="header-auth-btn" class="gh-pill" aria-label="Profile">
+                <span id="header-user-avatar">👤</span>
+                <span id="header-user-name">Guest</span>
             </button>
-            <button id="btn-bell-game" class="relative p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-600 text-sm shadow active:scale-95 transition" title="Notifications">🔔<span id="bell-badge-game" class="fr-dot hidden">0</span></button>
-            <button id="sound-toggle" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-600 text-amber-300 shadow active:scale-95 transition" title="Toggle Sound">
-                <svg id="sound-on-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/></svg>
-                <svg id="sound-off-icon" class="w-5 h-5 hidden text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"/></svg>
-            </button>
-            <button id="exit-btn" class="px-3 py-2 rounded-xl bg-rose-900/70 hover:bg-rose-800 border border-rose-600/70 text-xs font-semibold text-rose-100 shadow active:scale-95 transition">Exit</button>
-            <button id="menu-btn" class="px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-white shadow active:scale-95 transition">
-                Menu
-            </button>
+            
+            <button id="sound-toggle" class="gh-ico" title="Toggle Sound" aria-label="Toggle sound"><svg id="sound-on-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6.5 9H3v6h3.5L11 19V5z"/><path d="M15.2 9.2a4 4 0 010 5.6M18.2 6.4a8 8 0 010 11.2"/></svg><svg id="sound-off-icon" class="hidden" viewBox="0 0 24 24" aria-hidden="true" style="opacity:.6"><path d="M11 5L6.5 9H3v6h3.5L11 19V5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+            
+            <button id="exit-btn" class="gh-ico danger" title="Exit" aria-label="Exit match"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4H6.5A2.5 2.5 0 004 6.5v11A2.5 2.5 0 006.5 20h3"/><path d="M15.5 8l4 4-4 4M19.5 12H9.5"/></svg></button>
         </div>
     </header>
 
@@ -838,7 +909,84 @@
     </main>
 
     <!-- Mobile-First Royal Classic Homepage -->
-    <div id="setup-modal" class="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div id="setup-modal" class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <!-- Ambient layer: purely decorative, no pointer events, separate from the interactive menu -->
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <defs>
+            <linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".35" stop-color="#F2C96B"/><stop offset=".7" stop-color="#D4A446"/><stop offset="1" stop-color="#8a5a16"/></linearGradient>
+            <linearGradient id="gShade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>
+            <linearGradient id="gDie" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a5a34"/><stop offset="1" stop-color="#4a2c16"/></linearGradient>
+            <symbol id="spr-crown" viewBox="0 0 120 92">
+                <path d="M8 78 L16 24 L44 52 L60 10 L76 52 L104 24 L112 78 Z" fill="url(#gGold)" stroke="#8a5a16" stroke-width="2.5" stroke-linejoin="round"/>
+                <rect x="8" y="76" width="104" height="13" rx="4" fill="url(#gGold)" stroke="#8a5a16" stroke-width="2.5"/>
+                <circle cx="16" cy="22" r="5.5" fill="#F2C96B" stroke="#8a5a16" stroke-width="2"/><circle cx="60" cy="9" r="6" fill="#F2C96B" stroke="#8a5a16" stroke-width="2"/><circle cx="104" cy="22" r="5.5" fill="#F2C96B" stroke="#8a5a16" stroke-width="2"/>
+                <circle cx="36" cy="82.5" r="3.6" fill="#d63a3a"/><circle cx="60" cy="82.5" r="4.4" fill="#12a39a"/><circle cx="84" cy="82.5" r="3.6" fill="#d63a3a"/>
+                <path d="M20 70 L24 36 L44 58" fill="none" stroke="#fff6cf" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
+            </symbol>
+            <symbol id="spr-pawn" viewBox="0 0 64 96">
+                <ellipse cx="32" cy="88" rx="27" ry="7" fill="rgba(0,0,0,.4)"/>
+                <path d="M10 86 Q10 74 22 66 Q15 54 24 45 A15 15 0 1 1 40 45 Q49 54 42 66 Q54 74 54 86 Z" fill="currentColor"/>
+                <path d="M10 86 Q10 74 22 66 Q15 54 24 45 A15 15 0 1 1 40 45 Q49 54 42 66 Q54 74 54 86 Z" fill="url(#gShade)"/>
+                <ellipse cx="27" cy="26" rx="5" ry="7" fill="#fff" fill-opacity=".38" transform="rotate(-20 27 26)"/>
+                <rect x="8" y="82" width="48" height="7" rx="3.5" fill="currentColor"/><rect x="8" y="82" width="48" height="7" rx="3.5" fill="url(#gShade)"/>
+            </symbol>
+            <symbol id="spr-chip" viewBox="0 0 80 80">
+                <circle cx="40" cy="40" r="36" fill="currentColor"/><circle cx="40" cy="40" r="36" fill="url(#gShade)"/>
+                <circle cx="40" cy="40" r="26" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3"/><circle cx="40" cy="40" r="36" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="2"/>
+            </symbol>
+            <symbol id="spr-die3" viewBox="0 0 80 80"><rect x="6" y="6" width="68" height="68" rx="13" fill="url(#gDie)" stroke="#2a170a" stroke-width="3"/><rect x="9" y="9" width="62" height="62" rx="11" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/>
+                <g fill="#f5e0b8"><circle cx="22" cy="22" r="6"/><circle cx="40" cy="40" r="6"/><circle cx="58" cy="58" r="6"/></g></symbol>
+            <symbol id="spr-die5" viewBox="0 0 80 80"><rect x="6" y="6" width="68" height="68" rx="13" fill="url(#gDie)" stroke="#2a170a" stroke-width="3"/><rect x="9" y="9" width="62" height="62" rx="11" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/>
+                <g fill="#f5e0b8"><circle cx="22" cy="22" r="6"/><circle cx="58" cy="22" r="6"/><circle cx="40" cy="40" r="6"/><circle cx="22" cy="58" r="6"/><circle cx="58" cy="58" r="6"/></g></symbol>
+            <symbol id="spr-die6" viewBox="0 0 80 80"><rect x="6" y="6" width="68" height="68" rx="13" fill="url(#gDie)" stroke="#2a170a" stroke-width="3"/><rect x="9" y="9" width="62" height="62" rx="11" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/>
+                <g fill="#f5e0b8"><circle cx="24" cy="21" r="6"/><circle cx="56" cy="21" r="6"/><circle cx="24" cy="40" r="6"/><circle cx="56" cy="40" r="6"/><circle cx="24" cy="59" r="6"/><circle cx="56" cy="59" r="6"/></g></symbol>
+            <symbol id="spr-corner" viewBox="0 0 120 120" overflow="visible">
+                <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 112 V34 Q6 6 34 6 H112" stroke-width="3.2"/><path d="M17 100 V38 Q17 17 38 17 H100" stroke-width="1.6"/>
+                    <path d="M30 30 C30 52 52 52 52 36 C52 22 36 24 38 36" stroke-width="2.2"/><path d="M52 22 C66 22 74 12 84 12" stroke-width="2"/><path d="M22 52 C22 66 12 74 12 84" stroke-width="2"/>
+                    <path d="M62 30 q6 -10 16 -4 q-8 2 -10 10" stroke-width="1.6"/><path d="M30 62 q-10 6 -4 16 q2 -8 10 -10" stroke-width="1.6"/>
+                </g>
+                <path d="M22 22 l9 9 -9 9 -9 -9 z" fill="currentColor"/><circle cx="94" cy="12" r="3.2" fill="currentColor"/><circle cx="12" cy="94" r="3.2" fill="currentColor"/>
+            </symbol>
+            <symbol id="spr-edge" viewBox="0 0 200 40" overflow="visible">
+                <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2">
+                    <path d="M100 8 C92 18 82 22 70 22 C56 22 52 12 60 8 C68 5 72 14 64 16"/><path d="M70 22 C50 24 40 14 22 16 C14 17 8 22 4 28"/>
+                    <path d="M100 8 C108 18 118 22 130 22 C144 22 148 12 140 8 C132 5 128 14 136 16"/><path d="M130 22 C150 24 160 14 178 16 C186 17 192 22 196 28"/>
+                </g>
+                <path d="M100 2 l7 8 -7 8 -7 -8 z" fill="currentColor"/>
+            </symbol>
+        </defs>
+    </svg>
+        <div id="home-ambient" aria-hidden="true">
+            <div class="amb-frame">
+            <svg class="c-tl" viewBox="0 0 120 120"><use href="#spr-corner"/></svg><svg class="c-tr" viewBox="0 0 120 120"><use href="#spr-corner"/></svg>
+            <svg class="c-bl" viewBox="0 0 120 120"><use href="#spr-corner"/></svg><svg class="c-br" viewBox="0 0 120 120"><use href="#spr-corner"/></svg>
+            <svg class="e-t" viewBox="0 0 200 40"><use href="#spr-edge"/></svg><svg class="e-b" viewBox="0 0 200 40"><use href="#spr-edge"/></svg>
+            <svg class="e-l" viewBox="0 0 200 40"><use href="#spr-edge"/></svg><svg class="e-r" viewBox="0 0 200 40"><use href="#spr-edge"/></svg>
+        </div>
+            <div class="amb-rays"></div>
+            <i class="amb-bokeh" style="--x:28;--y:17;--w:9;--k:rgba(212,164,70,.55);--delay:-2s"></i>
+            <i class="amb-bokeh" style="--x:96;--y:26;--w:9;--k:rgba(242,201,107,.4);--delay:-4s"></i>
+            <i class="amb-bokeh" style="--x:5;--y:46;--w:8;--k:rgba(37,99,235,.45);--delay:-1s"></i>
+            <i class="amb-bokeh" style="--x:95;--y:74;--w:8;--k:rgba(214,58,58,.4);--delay:-5s"></i>
+            <i class="amb-bokeh" style="--x:8;--y:66;--w:7;--k:rgba(212,164,70,.4);--delay:-3s"></i>
+            <i class="amb-bokeh" style="--x:40;--y:97;--w:9;--k:rgba(37,99,235,.35);--delay:-6s"></i>
+            <div class="amb" style="--x:21;--y:12;--w:17"><div class="amb-drift" style="--dx:6px;--dy:10px;--dur:22s;--delay:-4s"><i class="amb-halo" style="--hd:7.0s"></i><div class="amb-in spinY" style="--rd:28s;--delay:-4s"><svg viewBox="0 0 120 92"><use href="#spr-crown"/></svg></div></div></div>
+            <div class="amb" style="--x:93;--y:31;--w:9"><div class="amb-drift" style="--dx:-5px;--dy:9px;--dur:26s;--delay:-12s"><i class="amb-halo" style="--hd:8.5s"></i><div class="amb-in spinY" style="--rd:34s;--delay:-12s"><svg viewBox="0 0 120 92"><use href="#spr-crown"/></svg></div></div></div>
+            <div class="amb" style="--x:20;--y:92;--w:16"><div class="amb-drift" style="--dx:8px;--dy:-8px;--dur:24s;--delay:-9s"><i class="amb-halo" style="--hd:7.5s"></i><div class="amb-in spinY" style="--rd:30s;--delay:-9s"><svg viewBox="0 0 120 92"><use href="#spr-crown"/></svg></div></div></div>
+            <div class="amb" style="--x:94;--y:57;--w:6"><div class="amb-drift" style="--dx:-4px;--dy:6px;--dur:20s;--delay:-2s"><i class="amb-halo" style="--hd:5.5s"></i><div class="amb-in spinY" style="--rd:22s;--delay:-2s"><svg viewBox="0 0 120 92"><use href="#spr-crown"/></svg></div></div></div>
+            <div class="amb" style="--x:36;--y:8;--w:8"><div class="amb-drift" style="--dx:8px;--dy:12px;--dur:19s;--delay:-3s"><div class="amb-in sway" style="--rot:12deg;--rd:9s;--delay:-3s"><svg viewBox="0 0 64 96" style="color:#d63a3a"><use href="#spr-pawn"/></svg></div></div></div>
+            <div class="amb" style="--x:88;--y:19;--w:7.5"><div class="amb-drift" style="--dx:-7px;--dy:10px;--dur:23s;--delay:-8s"><div class="amb-in sway" style="--rot:16deg;--rd:11s;--delay:-8s"><svg viewBox="0 0 64 96" style="color:#2f9a4d"><use href="#spr-pawn"/></svg></div></div></div>
+            <div class="amb" style="--x:10;--y:32;--w:6.5"><div class="amb-drift" style="--dx:9px;--dy:-9px;--dur:21s;--delay:-5s"><div class="amb-in sway" style="--rot:14deg;--rd:10s;--delay:-5s"><svg viewBox="0 0 64 96" style="color:#2f9a4d"><use href="#spr-pawn"/></svg></div></div></div>
+            <div class="amb" style="--x:12;--y:79;--w:8"><div class="amb-drift" style="--dx:10px;--dy:-10px;--dur:25s;--delay:-11s"><div class="amb-in sway" style="--rot:12deg;--rd:12s;--delay:-11s"><svg viewBox="0 0 64 96" style="color:#d63a3a"><use href="#spr-pawn"/></svg></div></div></div>
+            <div class="amb" style="--x:88;--y:80;--w:8.5"><div class="amb-drift" style="--dx:-9px;--dy:-11px;--dur:22s;--delay:-6s"><div class="amb-in sway" style="--rot:15deg;--rd:10s;--delay:-6s"><svg viewBox="0 0 64 96" style="color:#2563eb"><use href="#spr-pawn"/></svg></div></div></div>
+            <div class="amb" style="--x:68;--y:95.5;--w:8"><div class="amb-drift" style="--dx:7px;--dy:-8px;--dur:20s;--delay:-2s"><div class="amb-in sway" style="--rot:13deg;--rd:9s;--delay:-2s"><svg viewBox="0 0 64 96" style="color:#f4b400"><use href="#spr-pawn"/></svg></div></div></div>
+            <div class="amb" style="--x:65;--y:8;--w:8"><div class="amb-drift" style="--dx:6px;--dy:9px;--dur:18s;--delay:-7s"><div class="amb-in flip" style="--rd:15s;--delay:-7s"><svg viewBox="0 0 80 80" style="color:#2563eb"><use href="#spr-chip"/></svg></div></div></div>
+            <div class="amb" style="--x:5;--y:92;--w:6"><div class="amb-drift" style="--dx:7px;--dy:-6px;--dur:21s;--delay:-3s"><div class="amb-in flip" style="--rd:17s;--delay:-3s"><svg viewBox="0 0 80 80" style="color:#f4b400"><use href="#spr-chip"/></svg></div></div></div>
+            <div class="amb" style="--x:83;--y:12;--w:12"><div class="amb-drift" style="--dx:-9px;--dy:8px;--dur:24s;--delay:-5s"><div class="amb-in roll" style="--rd:10s;--delay:-5s"><svg viewBox="0 0 80 80"><use href="#spr-die5"/></svg></div></div></div>
+            <div class="amb" style="--x:13;--y:23;--w:11"><div class="amb-drift" style="--dx:8px;--dy:10px;--dur:26s;--delay:-9s"><div class="amb-in roll" style="--rd:12s;--delay:-9s"><svg viewBox="0 0 80 80"><use href="#spr-die3"/></svg></div></div></div>
+            <div class="amb" style="--x:84;--y:92;--w:12"><div class="amb-drift" style="--dx:-8px;--dy:-9px;--dur:22s;--delay:-2s"><div class="amb-in roll" style="--rd:11s;--delay:-2s"><svg viewBox="0 0 80 80"><use href="#spr-die6"/></svg></div></div></div>
+        </div>
         <div class="w-full max-w-[420px] royal-wood-frame rounded-[32px] p-4 sm:p-5 relative my-auto text-white overflow-hidden">
 
             <!-- HOME TOP HEADER: profile + notifications -->
@@ -850,7 +998,7 @@
                         <div class="text-[9px] text-amber-100/60 font-semibold leading-none">View statistics</div>
                     </div>
                 </div>
-                <button id="btn-bell" class="relative w-10 h-10 rounded-full royal-sub-btn flex items-center justify-center text-lg active:scale-95 transition" aria-label="Notifications">🔔<span id="bell-badge" class="fr-dot hidden">0</span></button>
+                <button id="btn-bell" class="relative w-10 h-10 rounded-full royal-sub-btn flex items-center justify-center text-lg active:scale-95 transition" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5a6 6 0 1112 0c0 5 2 6.5 2 6.5H4s2-1.5 2-6.5z"/><path d="M10 19.5a2 2 0 004 0"/></svg><span id="bell-badge" class="fr-dot hidden">0</span></button>
             </div>
 
             <!-- VIEW 1: ROYAL CLASSIC HOMEPAGE -->
@@ -1048,9 +1196,9 @@
 
             <!-- BOTTOM NAV: Home / Inventory / Social -->
             <div id="home-bottom-nav" class="grid grid-cols-3 gap-1.5 mt-4 pt-3 border-t border-amber-700/50">
-                <button id="nav-home" class="nav-tab active"><span class="nav-ico">🏠</span><span>Home</span></button>
-                <button id="nav-inventory" class="nav-tab"><span class="nav-ico">🎒</span><span>Inventory</span></button>
-                <button id="btn-open-friends" class="nav-tab relative"><span class="nav-ico">👥</span><span>Social</span><span id="fr-home-badge" class="fr-dot hidden">0</span></button>
+                <button id="nav-home" class="nav-tab active"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2L12 4l8.5 7.2"/><path d="M5.5 10v9.2c0 .5.4.8.8.8H10v-5.5h4V20h3.7c.4 0 .8-.3.8-.8V10"/></svg></span><span>Home</span></button>
+                <button id="nav-inventory" class="nav-tab"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a3 3 0 013-3h10a3 3 0 013 3v9.2c0 .4-.4.8-.8.8H4.8c-.4 0-.8-.4-.8-.8V10z"/><path d="M4 13h16"/><rect x="10" y="11.4" width="4" height="3.6" rx="1"/><path d="M8.5 7V5.6A1.6 1.6 0 0110.1 4h3.8a1.6 1.6 0 011.6 1.6V7"/></svg></span><span>Inventory</span></button>
+                <button id="btn-open-friends" class="nav-tab relative"><span class="nav-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.2" r="3.3"/><path d="M2.8 19.6c0-3.4 2.8-6 6.2-6s6.2 2.6 6.2 6"/><circle cx="17.2" cy="9" r="2.6"/><path d="M17.8 14c2.2.4 4 2.3 4 5.2"/></svg></span><span>Social</span><span id="fr-home-badge" class="fr-dot hidden">0</span></button>
             </div>
                 </div>
     </div>
@@ -1354,7 +1502,7 @@
         /* =========================================================================
            1. AUDIO ENGINE (Web Audio API - No external files)
            ========================================================================= */
-        const DICE_ROLL_MS = 2000;
+        const DICE_ROLL_MS = 300;       // one short, smooth toss
         const SoundFX = {
             enabled: true,
             ctx: null,
@@ -1384,11 +1532,10 @@
                 osc.stop(now + duration);
             },
             diceRoll() {
-                const n = 18;
+                const n = Math.max(3, Math.round(DICE_ROLL_MS / 70));   // a few soft ticks, scaled to the roll length
                 for (let i = 0; i < n; i++) {
                     const t = i / n;
-                    const delay = (t * t * 0.5 + t * 0.5) * (DICE_ROLL_MS / 1000 - 0.1);
-                    this.tone(220 + Math.random() * 240, 'triangle', 0.05, 0.09 - t * 0.03, delay);
+                    this.tone(240 + Math.random() * 200, 'triangle', 0.05, 0.09 - t * 0.04, t * (DICE_ROLL_MS / 1000) * 0.85);
                 }
             },
             move() {
@@ -2351,13 +2498,40 @@
             return Math.floor(Math.random() * 6) + 1;
         }
 
+        const DICE_ANGLES = { 1: [0, 0], 2: [0, 180], 3: [0, -90], 4: [0, 90], 5: [-90, 0], 6: [90, 0] };
+
+        // One smooth eased turn onto the final face (with a small hop). `value` unknown => gentle wait-spin until the result arrives.
+        function startDiceSpin(value, ms) {
+            const cube = document.getElementById('dice-cube');
+            if (!cube) return;
+            clearTimeout(window._diceTimeout);
+            cube.classList.remove('rolling');
+            cube.classList.add('spinning');
+            void cube.offsetWidth;
+            if (value) {
+                const [x, y] = DICE_ANGLES[value] || DICE_ANGLES[1];
+                const dur = Math.max(120, ms || DICE_ROLL_MS);
+                const extra = dur <= 600 ? 360 : 720;                       // full turns keep the final face identical
+                cube.style.transition = `transform ${dur}ms cubic-bezier(.2,.75,.25,1)`;
+                cube.style.transform = `rotateX(${x + extra}deg) rotateY(${y + extra}deg)`;
+                try {
+                    cube.animate([{ translate: '0 0', scale: 1 }, { translate: '0 -9px', scale: 1.12, offset: 0.4 }, { translate: '0 0', scale: 1 }],
+                                 { duration: dur, easing: 'ease-out' });
+                } catch (e) {}
+            } else {
+                cube.style.transition = 'transform 1200ms linear';
+                cube.style.transform = 'rotateX(1080deg) rotateY(1080deg)';
+            }
+        }
+
         function landDice(value) {
             const cube = document.getElementById('dice-cube');
             clearTimeout(window._diceTimeout);
             clearTimeout(window._diceLandTimer);
             if (!cube) return;
+            cube.classList.remove('rolling', 'spinning');
+            cube.style.transition = 'none';
             cube.style.transform = DICE_ROTATIONS[value] || DICE_ROTATIONS[1];
-            cube.classList.remove('rolling');
         }
 
         function rollDice() {
@@ -2380,10 +2554,8 @@
             updateTurnUI('Rolling...');
             SoundFX.diceRoll();
 
-            const cube = document.getElementById('dice-cube');
-            cube.classList.add('rolling');
-            clearTimeout(window._diceTimeout);
             clearTimeout(window._diceLandTimer);
+            startDiceSpin(value, DICE_ROLL_MS);
 
             const thisRoll = state.rollId;
             setTimeout(() => {
@@ -2615,7 +2787,7 @@
                     SoundFX.diceRoll();
                     const cube = document.getElementById('dice-cube');
                     if (cube) {
-                        cube.classList.add('rolling');
+                        startDiceSpin(null);
                         clearTimeout(window._diceLandTimer);
                         // safety only: if the host never answers, settle on the last published value after 6s
                         window._diceLandTimer = setTimeout(() => {
@@ -2649,9 +2821,6 @@
         document.getElementById('play-again-btn').addEventListener('click', () => {
             document.getElementById('win-modal').classList.add('hidden');
             document.getElementById('win-modal').classList.remove('flex');
-            document.getElementById('setup-modal').classList.remove('hidden');
-        });
-        document.getElementById('menu-btn').addEventListener('click', () => {
             document.getElementById('setup-modal').classList.remove('hidden');
         });
 
@@ -3010,9 +3179,11 @@
                 const rid = state.rollId;
                 if (state.phase === 'ROLLING' && timeLeft > 80 && online.landedRollId !== rid) {
                     // Roll still in progress: spin, then land on the published value at the server-stamped end time.
-                    if (!cubeEl.classList.contains('rolling')) {
-                        cubeEl.classList.add('rolling');
-                        SoundFX.diceRoll();
+                    if (window._spinRollId !== rid) {
+                        const wasSpinning = cubeEl.classList.contains('spinning');
+                        window._spinRollId = rid;
+                        startDiceSpin(state.diceValue, timeLeft);
+                        if (!wasSpinning) SoundFX.diceRoll();
                     }
                     const lockedValue = state.diceValue;
                     clearTimeout(window._diceLandTimer);
@@ -4135,7 +4306,7 @@
                 const n = Object.keys(S.incoming).length;
                 ['fr-req-badge', 'fr-home-badge'].forEach(id => { const e = $(id); if (!e) return; e.textContent = n; e.classList.toggle('hidden', n === 0); });
                 const total = n + Object.keys(S.invites).length;
-                ['bell-badge', 'bell-badge-game'].forEach(id => { const e = $(id); if (!e) return; e.textContent = total > 99 ? '99+' : total; e.classList.toggle('hidden', total === 0); });
+                ['bell-badge'].forEach(id => { const e = $(id); if (!e) return; e.textContent = total > 99 ? '99+' : total; e.classList.toggle('hidden', total === 0); });
             }
             function render() {
                 updateBadges();
@@ -4219,7 +4390,6 @@
             function bindUI() {
                 $('btn-open-friends').addEventListener('click', () => openModal(Object.keys(S.incoming).length ? 'requests' : 'friends'));
                 $('btn-bell').addEventListener('click', openNotif);
-                $('btn-bell-game').addEventListener('click', openNotif);
                 $('notif-close-btn').addEventListener('click', closeNotif);
                 $('notif-body').addEventListener('click', (e) => {
                     const b = e.target.closest('[data-nact]'); if (!b) return;
@@ -4570,6 +4740,12 @@
         });
         document.getElementById('nav-home').addEventListener('click', () => { leaveLobbyThenReset(); showHomeView('main'); });
         document.getElementById('nav-inventory').addEventListener('click', () => showHomeView('inventory'));
+
+        // Pause the decorative animations whenever the page is hidden (battery + smoothness)
+        document.addEventListener('visibilitychange', () => {
+            const a = document.getElementById('home-ambient');
+            if (a) a.classList.toggle('paused', document.hidden);
+        });
 
         // Initial render
         loadSavedProfile();
