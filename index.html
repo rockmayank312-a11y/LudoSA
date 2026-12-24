@@ -880,7 +880,7 @@
         <div id="master-wrap" class="hidden fixed bottom-1 left-1 w-[min(96vw,360px)] z-40" style="opacity:0.35">
 <!-- Subtle Collapsible Manual Dice Control Bar -->
         <div class="w-full bg-slate-900/80 border border-slate-700/80 rounded-2xl overflow-hidden shadow-lg">
-            <button id="dice-control-toggle" type="button" class="w-full px-3.5 py-2 flex items-center justify-between text-xs font-semibold text-slate-300 hover:bg-slate-800/70 transition">
+            <div class="flex items-stretch"><button id="dice-control-toggle" type="button" class="flex-1 min-w-0 px-3.5 py-2 flex items-center justify-between text-xs font-semibold text-slate-300 hover:bg-slate-800/70 transition">
                 <span class="flex items-center gap-2">
                     <span>🎛️</span>
                     <span>Dice Control</span>
@@ -889,7 +889,7 @@
                 <svg id="dice-control-chevron" class="w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
                 </svg>
-            </button>
+            </button><button id="master-logout-btn" type="button" class="shrink-0 px-3 text-[11px] font-extrabold text-rose-100 bg-rose-900/80 hover:bg-rose-800 border-l border-rose-500/50 active:scale-95 transition" title="Log out of Master">⎋ Log out</button></div>
 
             <div id="dice-control-panel" class="hidden px-3 pb-3 pt-1 border-t border-slate-800 space-y-2.5">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -2972,7 +2972,32 @@
             const title = document.querySelector('header h1');
             let taps = 0, tapTimer = null;
 
-            function openModal() { showModal(); }
+            function notifyBlocked() {
+                if (window.__Social && window.__Social.notify) window.__Social.notify('Master login is in use by another player');
+            }
+
+            // Online: is another LIVE player currently logged in as Master? Then the login window is blocked for everyone else.
+            function lockedByOther() {
+                if (!(online.mode && online.roomCode)) return false;
+                const owner = online.masterOwner;
+                if (!owner || owner === online.token) return false;
+                const s = Object.values(online.seats || {}).find(x => x && x.token === owner);
+                return !!(s && s.online === true && !s.left && !s.kicked);
+            }
+
+            function openModal() {
+                if (lockedByOther()) { notifyBlocked(); return; }      // completely blocked until the active Master logs out
+                showModal();
+            }
+
+            // Called whenever the room's Master owner changes (live)
+            function onOwnerChange() {
+                if (lockedByOther()) {
+                    if (!modal.classList.contains('hidden')) closeModal();      // someone logged in while this window was open
+                    if (masterMode && online.masterOwner !== online.token) logout(true);   // lost the seat -> drop local Master powers
+                }
+            }
+            window.__masterUI = { onOwnerChange, logout: () => logout(), logoutIfActive: () => { if (masterMode) logout(); } };
 
             function showModal() {
                 modal.classList.remove('hidden');
@@ -2998,19 +3023,21 @@
                 el.classList.toggle('hidden', !t);
             }
 
-            function logout() {
+            function logout(localOnly) {
                 masterMode = false;
                 wrap.classList.add('hidden');
                 diceControl.forcedValue = null;
                 diceControl.mode = 'once';
                 updateDiceControlUI();
-                if (online.mode && db && online.roomCode) {
+                if (!localOnly && online.mode && db && online.roomCode) {
                     const mRef = db.ref('rooms/' + online.roomCode + '/masterOwner');
                     mRef.once('value').then(snap => {
-                        if (snap.val() === online.token) mRef.remove();
+                        if (snap.val() === online.token) mRef.remove();      // frees the login window for everybody else
                     });
                 }
             }
+
+            document.getElementById('master-logout-btn').addEventListener('click', () => logout());
 
             title.addEventListener('click', () => {
                 taps++;
@@ -3039,7 +3066,8 @@
                         const ownerSeat = seats[owner] || Object.values(seats).find(s => s && s.token === owner);
                         const alive = ownerSeat && ownerSeat.online === true && !ownerSeat.left && !ownerSeat.kicked;
                         if (alive) { setMsg('Another player is already Master in this room.'); return; }
-                        await mRef.set(online.token);                       // stale claim: take it over
+                        const res2 = await mRef.transaction(cur => (cur === owner || !cur || cur === online.token) ? online.token : undefined);   // single winner
+                        if (!res2.committed) { setMsg('Another player is already Master in this room.'); return; }
                     } else {
                         const res = await mRef.transaction(cur => (!cur || cur === online.token) ? online.token : undefined);
                         if (!res.committed) { setMsg('Another player is already Master in this room.'); return; }
@@ -3275,6 +3303,8 @@
         }
 
         function resetOnline() {
+            if (window.__masterUI) window.__masterUI.logoutIfActive();     // release the Master seat before the room code is cleared
+            online.masterOwner = null;
             setTimeout(applyBoardOrientation, 0);
             (online.refs || []).forEach(([r, ev, cb]) => { try { r.off(ev, cb); } catch (e) {} });   // detach every room listener
             online.refs = [];
@@ -3363,7 +3393,7 @@
 
         function listenActions() {
             // Who is the room's Master (dice control only). Kept live so a spoofed Master message is ignored.
-            listenRoom('masterOwner', 'value', (s) => { online.masterOwner = s.val() || null; });
+            listenRoom('masterOwner', 'value', (s) => { online.masterOwner = s.val() || null; if (window.__masterUI) window.__masterUI.onOwnerChange(); });
             listenRoom('actions', 'child_added', (snap) => {
                 const msg = snap.val();
                 queueMicrotask(() => snap.ref.remove());     // clean up AFTER the roll has been published
@@ -3603,6 +3633,7 @@
                 listenRoom('state', 'value', (s) => {
                     if (s.val()) applyState(s.val());
                 });
+                listenRoom('masterOwner', 'value', (s) => { online.masterOwner = s.val() || null; if (window.__masterUI) window.__masterUI.onOwnerChange(); });
                 listenRoom('seats', 'value', (s) => {
                     online.seats = s.val() || {};
                     checkHostGone(online.seats);
