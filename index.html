@@ -2536,12 +2536,18 @@
             if (!cube) return;
             clearTimeout(window._diceTimeout);
             cube.classList.remove('rolling');
+            const wasWaiting = !!window._waitSpinAt;
+            const waited = wasWaiting ? performance.now() - window._waitSpinAt : 0;
+            window._waitSpinAt = 0;
             cube.classList.add('spinning');
             void cube.offsetWidth;
             if (value) {
                 const [x, y] = DICE_ANGLES[value] || DICE_ANGLES[1];
                 const dur = Math.max(120, ms || DICE_ROLL_MS);
-                const extra = dur <= 600 ? 360 : 720;                       // full turns keep the final face identical
+                // If a wait-spin is already turning, continue FORWARD past its current angle (no stall, no reversal)
+                const cur = wasWaiting ? Math.min(1080, 1080 * waited / 1200) : 0;
+                const base = dur <= 600 ? 360 : 720;
+                const extra = Math.max(base, 360 * Math.ceil((cur + 150 - Math.min(x, y)) / 360));
                 cube.style.transition = `transform ${dur}ms cubic-bezier(.2,.75,.25,1)`;
                 cube.style.transform = `rotateX(${x + extra}deg) rotateY(${y + extra}deg)`;
                 try {
@@ -2549,6 +2555,7 @@
                                  { duration: dur, easing: 'ease-out' });
                 } catch (e) {}
             } else {
+                window._waitSpinAt = performance.now();
                 cube.style.transition = 'transform 1200ms linear';
                 cube.style.transform = 'rotateX(1080deg) rotateY(1080deg)';
             }
@@ -2559,6 +2566,7 @@
             clearTimeout(window._diceTimeout);
             clearTimeout(window._diceLandTimer);
             if (!cube) return;
+            window._waitSpinAt = 0;
             cube.classList.remove('rolling', 'spinning');
             cube.style.transition = 'none';
             cube.style.transform = DICE_ROTATIONS[value] || DICE_ROTATIONS[1];
@@ -2581,6 +2589,10 @@
             state.rollId = (state.rollId || 0) + 1;
             state.rollEndsAt = serverNow() + DICE_ROLL_MS;
             state.phase = 'ROLLING';
+            // Fast path: a tiny merge-write goes out FIRST so guests can start animating at once; the full snapshot follows.
+            if (online.mode && online.isHost && db) {
+                roomRef('state').update({ phase: 'ROLLING', diceValue: value, rollId: state.rollId, rollEndsAt: state.rollEndsAt, updatedAt: Date.now() });
+            }
             updateTurnUI('Rolling...');
             SoundFX.diceRoll();
 
@@ -3153,9 +3165,17 @@
             };
         }
 
+        // Several UI updates in one tick used to each push a full snapshot. They are now merged into ONE write per tick,
+        // which keeps the host's uplink free so the dice roll reaches the other players sooner.
+        let _syncQueued = false;
         function syncState() {
-            if (!online.mode || !online.isHost || !db) return;
-            roomRef('state').set(snapshot());
+            if (!online.mode || !online.isHost || !db || _syncQueued) return;
+            _syncQueued = true;
+            queueMicrotask(() => {
+                _syncQueued = false;
+                if (!online.mode || !online.isHost || !db) return;
+                roomRef('state').set(snapshot());
+            });
         }
 
         function applyState(sn) {
@@ -3342,7 +3362,7 @@
         function listenActions() {
             listenRoom('actions', 'child_added', (snap) => {
                 const msg = snap.val();
-                snap.ref.remove();
+                queueMicrotask(() => snap.ref.remove());     // clean up AFTER the roll has been published
                 if (!msg || !online.isHost) return;
 
                 if (msg.type === 'master_ctrl') {
