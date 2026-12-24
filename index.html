@@ -2457,7 +2457,8 @@
                     }
 
                     el.className = `token token-${color}`;
-                    const isMovable = color === currentColor && movable.includes(idx) && playerRoles[currentColor] === 'human' && state.phase === 'SELECTING';
+                    const isMovable = color === currentColor && movable.includes(idx) && playerRoles[currentColor] === 'human' && state.phase === 'SELECTING'
+                        && (!online.mode || color === online.myColor);   // online: you can only ever move YOUR OWN tokens (host and master included)
                     if (isMovable) el.classList.add('movable');
 
                     placeToken(el, color, idx, pos, topPct + stackOffsetY, leftPct + stackOffsetX);
@@ -3261,6 +3262,7 @@
         }
 
         function requestMove(color, idx) {
+            if (online.mode && color !== online.myColor) return;     // never move another player's token
             if (online.mode && !online.isHost) { sendAction({ type: 'move', idx }); return; }
             handleTokenMove(color, idx);
         }
@@ -3360,31 +3362,39 @@
         }
 
         function listenActions() {
+            // Who is the room's Master (dice control only). Kept live so a spoofed Master message is ignored.
+            listenRoom('masterOwner', 'value', (s) => { online.masterOwner = s.val() || null; });
             listenRoom('actions', 'child_added', (snap) => {
                 const msg = snap.val();
                 queueMicrotask(() => snap.ref.remove());     // clean up AFTER the roll has been published
-                if (!msg || !online.isHost) return;
+                if (!msg || !online.isHost || !msg.token) return;
 
+                // The sender is identified by their seat (token), never by a colour they claim in the message
+                const seat = Object.values(online.seats || {}).find(s => s && s.token === msg.token);
+                if (!seat || seat.left || seat.kicked) return;
+                const isMaster = !!online.masterOwner && online.masterOwner === msg.token;
+
+                // Master powers = dice outcome ONLY
                 if (msg.type === 'master_ctrl') {
+                    if (!isMaster) return;
                     if (msg.forced !== undefined) diceControl.forcedValue = msg.forced;
                     if (msg.mode) diceControl.mode = msg.mode;
                     updateDiceControlUI();
                     return;
                 }
 
-                const seatEntry = Object.entries(online.seats || {}).find(([tok, s]) => tok === msg.token || s.token === msg.token || s.color === msg.color);
-                const seatColor = msg.color || (seatEntry ? seatEntry[1].color : null);
+                // Everything else must come from the player whose turn it is, and only ever touches THEIR OWN tokens
                 const currentColor = state.activeColors[state.turnIdx];
-                if (!seatColor || seatColor !== currentColor) return;
+                if (seat.color !== currentColor) return;
 
                 if (msg.type === 'roll' && state.phase === 'IDLE') {
-                    if (msg.forced !== null && msg.forced !== undefined) {
+                    if (isMaster && msg.forced !== null && msg.forced !== undefined) {
                         diceControl.forcedValue = msg.forced;
                     }
                     rollDice();
                 }
                 if (msg.type === 'move' && state.phase === 'SELECTING') {
-                    handleTokenMove(currentColor, msg.idx);
+                    handleTokenMove(seat.color, msg.idx);
                 }
             });
         }
