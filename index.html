@@ -693,6 +693,10 @@
         .nav-tab .nav-ico svg, #btn-bell svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
         .nav-tab.active .nav-ico svg { stroke:#F2C96B; filter:drop-shadow(0 0 5px rgba(242,201,107,.55)); }
         #btn-bell { color:#F2C96B; }
+
+        /* ===== Per-player board orientation (own colour always bottom-left) ===== */
+        #board-rotor { position:absolute; inset:0; transform: rotate(var(--board-rot, 0deg)); }
+        #board-rotor .star-icon, #board-rotor .token-pin, #board-rotor .token-count, #board-rotor .cap-pop { rotate: var(--unrot, 0deg); }   /* keep stars, lighting and digits upright */
     </style>
 </head>
 <body class="text-white flex flex-col items-center justify-between p-2 sm:p-4">
@@ -721,7 +725,7 @@
     <!-- Main Game Container -->
     <main class="w-full max-w-[540px] flex flex-col items-center gap-3 flex-1 justify-center">
         <!-- Turn Players Bar (Top Row: Green & Yellow) -->
-        <div class="w-full grid grid-cols-2 gap-2">
+        <div id="cards-top" class="w-full grid grid-cols-2 gap-2">
             <div id="card-green" class="player-card flex items-center justify-between p-2 rounded-xl bg-emerald-950/80 border border-emerald-500/40">
                 <div class="flex items-center gap-2">
                     <div class="w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white"></div>
@@ -746,6 +750,7 @@
 
         <!-- Ludo Board -->
         <div class="ludo-board-wrapper">
+            <div id="board-rotor">
             <div id="ludo-grid" class="ludo-grid"></div>
 
             <!-- 4 Home Bases -->
@@ -787,10 +792,11 @@
 
             <!-- Dynamic Tokens Layer -->
             <div id="tokens-layer" class="tokens-layer"></div>
+            </div>
         </div>
 
         <!-- Turn Players Bar (Bottom Row: Red & Blue) -->
-        <div class="w-full grid grid-cols-2 gap-2">
+        <div id="cards-bottom" class="w-full grid grid-cols-2 gap-2">
             <div id="card-red" class="player-card flex items-center justify-between p-2 rounded-xl bg-red-950/80 border border-red-500/40">
                 <div class="flex items-center gap-2">
                     <div class="w-3.5 h-3.5 rounded-full bg-red-500 border-2 border-white"></div>
@@ -2348,7 +2354,7 @@
                         setPos(t, l);
                         try {
                             el.animate(
-                                [{ translate: '0 0', scale: 1 }, { translate: '0 -32%', scale: 1.28 }, { translate: '0 0', scale: 1 }],
+                                [{ translate: '0 0', scale: 1 }, { translate: `${(-32 * Math.sin(boardRotDeg * Math.PI / 180)).toFixed(1)}% ${(-32 * Math.cos(boardRotDeg * Math.PI / 180)).toFixed(1)}%`, scale: 1.28 }, { translate: '0 0', scale: 1 }],
                                 { duration: HOP_STEP_MS, easing: 'ease-out' }
                             );
                         } catch (e) {}
@@ -2378,7 +2384,31 @@
             setPos(top, left);
         }
 
+        /* ---------- Board orientation: every online player sees their own colour at the bottom ---------- */
+        const CW_COLORS = ['red', 'green', 'yellow', 'blue'];   // clockwise from bottom-left on the unrotated board
+        let boardRotDeg = 0, _orientKey = null;
+        function applyBoardOrientation() {
+            const me = (online.mode && online.myColor) ? online.myColor : null;
+            const key = me || '-';
+            if (key === _orientKey) return;
+            _orientKey = key;
+            const k = me ? CW_COLORS.indexOf(me) : 0;
+            boardRotDeg = k === 0 ? 0 : (k === 1 ? -90 : (k === 2 ? 180 : 90));
+            const rotor = document.getElementById('board-rotor');
+            if (rotor) {
+                rotor.style.setProperty('--board-rot', boardRotDeg + 'deg');
+                rotor.style.setProperty('--unrot', (-boardRotDeg) + 'deg');
+            }
+            // Player cards follow their colour's new corner: 0 = bottom-left, 1 = top-left, 2 = top-right, 3 = bottom-right
+            const corner = {};
+            COLORS.forEach(c => { corner[c] = (CW_COLORS.indexOf(c) - k + 4) % 4; });
+            const at = (n) => document.getElementById('card-' + COLORS.find(c => corner[c] === n));
+            const top = document.getElementById('cards-top'), bottom = document.getElementById('cards-bottom');
+            if (top && bottom) { top.append(at(1), at(2)); bottom.append(at(0), at(3)); }
+        }
+
         function renderTokens(highlightMovable = false) {
+            applyBoardOrientation();
             trackTokenStats();
             const layer = document.getElementById('tokens-layer');
             const currentColor = state.activeColors[state.turnIdx];
@@ -3177,17 +3207,19 @@
             if (cubeEl) {
                 const timeLeft = (state.rollEndsAt || 0) - serverNow();
                 const rid = state.rollId;
-                if (state.phase === 'ROLLING' && timeLeft > 80 && online.landedRollId !== rid) {
-                    // Roll still in progress: spin, then land on the published value at the server-stamped end time.
+                if (state.phase === 'ROLLING' && online.landedRollId !== rid) {
+                    // Spin onto the published value. If the roll already ended on the host (slow network) still play a short
+                    // settle so the face never just "pops"; the landing is scheduled once per roll.
                     if (window._spinRollId !== rid) {
+                        const spinMs = Math.max(260, Math.min(DICE_ROLL_MS + 300, timeLeft));
                         const wasSpinning = cubeEl.classList.contains('spinning');
+                        const lockedValue = state.diceValue;
                         window._spinRollId = rid;
-                        startDiceSpin(state.diceValue, timeLeft);
+                        startDiceSpin(lockedValue, spinMs);
                         if (!wasSpinning) SoundFX.diceRoll();
+                        clearTimeout(window._diceLandTimer);
+                        window._diceLandTimer = setTimeout(() => { landDice(lockedValue); online.landedRollId = rid; }, spinMs);
                     }
-                    const lockedValue = state.diceValue;
-                    clearTimeout(window._diceLandTimer);
-                    window._diceLandTimer = setTimeout(() => { landDice(lockedValue); online.landedRollId = rid; }, Math.min(DICE_ROLL_MS + 300, timeLeft));
                 } else {
                     // Already landed (or finished): show the locked value, never re-spin
                     landDice(state.diceValue);
@@ -3221,6 +3253,7 @@
         }
 
         function resetOnline() {
+            setTimeout(applyBoardOrientation, 0);
             (online.refs || []).forEach(([r, ev, cb]) => { try { r.off(ev, cb); } catch (e) {} });   // detach every room listener
             online.refs = [];
             online.landedRollId = null; online.pendingRollAt = 0;
